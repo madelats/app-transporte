@@ -1085,6 +1085,19 @@
       // Si la app está publicada en una web (p. ej. Vercel con vercel.json),
       // los datos se piden a /renfe/estacion/… de la propia web, sin proxy aparte.
       const HOSTED = /^https?:$/.test(location.protocol);
+      /* Rutas propias (/renfe, /emt, /crtm): solo existen si la web se publicó en Vercel con vercel.json.
+         En GitHub Pages no hay intermediario propio, así que se va directo, como con el archivo suelto.
+         Si alguna web devuelve su propia página de "no existe", se dejan de usar en esta sesión. */
+      let SAME_ORIGIN = HOSTED && !/\.github\.io$/i.test(location.hostname);
+      async function isHostMissingPage(res) {
+        if (res.headers.get("x-vercel-error")) return true;
+        try {
+          const t = (await res.clone().text()).slice(0, 4000);
+          return /GitHub Pages|Site not found|File not found|Page not found|NOT_FOUND/i.test(t);
+        } catch (e) {
+          return false;
+        }
+      }
 
       function getProxyBase() {
         return MY_PROXY.trim();
@@ -1153,7 +1166,7 @@
         const myProxy = getProxyBase();
 
         const attempts = [];
-        if (HOSTED)
+        if (SAME_ORIGIN)
           attempts.push({
             name: "esta web",
             url: `/renfe/estacion/${encodeURIComponent(code)}.json?t=${Math.floor(Date.now() / 30000)}`,
@@ -1169,7 +1182,7 @@
         );
         if (preferredAttempt >= attempts.length) preferredAttempt = 0;
         // La propia web o el proxy propio se prueban siempre primero; si no, la última vía que funcionó.
-        const start = HOSTED || myProxy ? 0 : preferredAttempt;
+        const start = SAME_ORIGIN || myProxy ? 0 : preferredAttempt;
         const order = attempts.map((_, i) => (i + start) % attempts.length);
 
         const errors = [];
@@ -1181,9 +1194,11 @@
               attempt.timeout,
               attempt.epe ? { headers: TRIP_HEADERS, credentials: "omit" } : {},
             );
-            if (attempt.sameOrigin && res.status === 404 && res.headers.get("x-vercel-error")) {
-              // 404 de la propia Vercel: falta vercel.json (no es "sin trenes").
-              throw new Error("falta vercel.json");
+            if (attempt.sameOrigin && res.status === 404) {
+              // Un 404 de la propia web no dice nada de Renfe: se pregunta por las otras vías,
+              // que son las que saben si de verdad no hay trenes.
+              if (await isHostMissingPage(res)) SAME_ORIGIN = false;
+              throw new Error("sin respuesta de esta web");
             }
             if (res.status === 404 && !attempt.epe) {
               // Renfe devuelve 404 cuando la estación no tiene trenes previstos.
@@ -1201,7 +1216,7 @@
           }
         }
         const err = new Error("todas las vías fallaron — " + errors.join(" | "));
-        err.noProxy = !myProxy && !HOSTED;
+        err.noProxy = !myProxy && !SAME_ORIGIN;
         throw err;
       }
 
@@ -1234,7 +1249,7 @@
           const target = TRIP_API + id;
           const myProxy = getProxyBase();
           const attempts = [];
-          if (HOSTED) attempts.push({ name: "esta web", url: `/renfe/tren/${id}`, sameOrigin: true });
+          if (SAME_ORIGIN) attempts.push({ name: "esta web", url: `/renfe/tren/${id}`, sameOrigin: true });
           attempts.push({ name: "directo", url: target });
           if (myProxy) attempts.push({ name: "tu proxy", url: proxiedUrl(myProxy, target) });
           attempts.sort((a, b) => (b.name === tripPreferred) - (a.name === tripPreferred));
@@ -1246,8 +1261,10 @@
                 headers: TRIP_HEADERS,
                 credentials: "omit",
               });
-              if (attempt.sameOrigin && res.status === 404 && res.headers.get("x-vercel-error"))
-                throw new Error("falta vercel.json");
+              if (attempt.sameOrigin && res.status === 404) {
+                if (await isHostMissingPage(res)) SAME_ORIGIN = false;
+                throw new Error("sin respuesta de esta web");
+              }
               if (!res.ok) throw new Error("HTTP " + res.status);
               const data = JSON.parse(await res.text());
               if (!data || !data.tren || !Array.isArray(data.tren.estaciones))
@@ -1535,7 +1552,7 @@
             if (!silent || !lastData) {
               const hint = err.noProxy
                 ? "<br><br>Renfe no ha dejado leer los datos esta vez. Prueba de nuevo en un momento."
-                : HOSTED
+                : SAME_ORIGIN
                   ? "<br><br>Si acabas de publicarla, comprueba que subiste también el archivo vercel.json."
                   : "";
               showMsg(
@@ -1993,7 +2010,7 @@
           const enc = encodeURIComponent(target);
           const myProxy = getProxyBase();
           const attempts = [];
-          if (HOSTED) attempts.push({ name: "esta web", url: `/emt/pmv?${q}` });
+          if (SAME_ORIGIN) attempts.push({ name: "esta web", url: `/emt/pmv?${q}` });
           attempts.push({ name: "directo", url: target });
           if (myProxy) attempts.push({ name: "tu proxy", url: proxiedUrl(myProxy, target) });
           attempts.push(
@@ -2095,7 +2112,7 @@
           const enc = encodeURIComponent(fresh);
           const myProxy = getProxyBase();
           const attempts = [];
-          if (HOSTED) attempts.push({ name: "esta web", url: `/crtm/stoptimes?${q}` });
+          if (SAME_ORIGIN) attempts.push({ name: "esta web", url: `/crtm/stoptimes?${q}` });
           attempts.push({ name: "directo", url: target });
           if (myProxy) attempts.push({ name: "tu proxy", url: proxiedUrl(myProxy, target) });
           attempts.push(
