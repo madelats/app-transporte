@@ -1,0 +1,31 @@
+{
+  "rewrites": [
+    {
+      "source": "/renfe/estacion/:file",
+      "destination": "https://tiempo-real.renfe.com/renfe-json-cutter/write/salidas/estacion/:file"
+    },
+    {
+      "source": "/renfe/tren/:id",
+      "destination": "https://epe.api.renfe.es/epe/catalogo-pro/hcr-cercanias-middleware/trenes/:id"
+    },
+    {
+      "source": "/emt/pmv",
+      "destination": "https://www.emtmadrid.es/PMVVisor/pmv.aspx"
+    },
+    {
+      "source": "/crtm/stoptimes",
+      "destination": "https://www.crtm.es/widgets/api/GetStopsTimes.php"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(renfe|emt|crtm)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
+  ]
+}

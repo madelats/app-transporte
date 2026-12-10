@@ -1,0 +1,2830 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+    <title>Mis trenes y buses · Madrid</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#0a1428" />
+    <link rel="icon" href="icon-192.png" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Trenes y bus" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet" />
+    <style>
+      /* Estilo inspirado en las pantallas de salidas de las estaciones */
+      :root {
+        --page: #0a1428;
+        --hdr: #c3efdd;
+        --hdr-text: #0f2244;
+        --row1: #12213f;
+        --row2: #1a2b4f;
+        --detail: #0d1a34;
+        --sep: #0a1428;
+        --txt: #ffffff;
+        --sub: #d3dcee;
+        --dim: #8e9dbd;
+        --mint: #63e2b7;
+        --ok: #63e2b7;
+        --late: #ffcc4d;
+        --font: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        --tcol: 76px;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--page); color: var(--txt); font-family: var(--font);
+        -webkit-font-smoothing: antialiased; min-height: 100vh;
+        display: flex; justify-content: center;
+        padding: max(16px, env(safe-area-inset-top)) 10px 48px;
+      }
+      button { font-family: var(--font); cursor: pointer; border: none; }
+      .app { width: 100%; max-width: 560px; }
+
+      .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 4px 14px; }
+      .top h1 { margin: 0; font-size: 23px; font-weight: 800; }
+      .top .subtitle { font-size: 13.5px; color: var(--dim); margin-top: 1px; font-weight: 600; }
+      .icon-btn {
+        flex: none; width: 40px; height: 40px; border-radius: 999px;
+        border: 1px solid rgba(99, 226, 183, 0.4); background: rgba(99, 226, 183, 0.08);
+        color: var(--mint); display: flex; align-items: center; justify-content: center;
+      }
+      .icon-btn svg { width: 19px; height: 19px; }
+
+      /* ---------- Panel ---------- */
+      .boards { display: flex; flex-direction: column; gap: 16px; }
+      .bp { border-radius: 12px; overflow: hidden; background: var(--row1); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
+      .bp-head { display: flex; align-items: center; gap: 10px; padding: 7px 10px 5px 14px; background: var(--hdr); color: var(--hdr-text); }
+      .bp-titles { flex: 1; min-width: 0; }
+      .bp-kind { font-size: 28px; font-weight: 800; line-height: 1.05; letter-spacing: -0.2px; }
+      .bp-station { font-size: 14px; font-weight: 700; opacity: 0.72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .bp-right { flex: none; text-align: right; }
+      .bp-clock { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+      .bp-clock small { font-size: 18px; font-weight: 700; }
+      .bp-vialbl { font-size: 12.5px; font-weight: 800; margin-top: 2px; padding-right: 2px; }
+      .bp-edit { flex: none; align-self: center; width: 34px; height: 34px; border-radius: 10px; background: rgba(15, 34, 68, 0.1); color: var(--hdr-text); font-size: 17px; }
+      .bp-edit[aria-expanded="true"] { background: rgba(15, 34, 68, 0.22); }
+
+      .bp-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 10px 12px; background: var(--detail); }
+      .field { flex: 1 1 120px; min-width: 0; }
+      .field label { display: block; font-size: 12px; font-weight: 600; color: var(--dim); margin-bottom: 4px; }
+      input[type="text"] {
+        width: 100%; background: #08122a; border: 1px solid rgba(99, 226, 183, 0.3); color: #fff;
+        font-family: var(--font); font-size: 16px; padding: 9px 11px; border-radius: 9px;
+      }
+      input[type="text"]:focus { outline: none; border-color: var(--mint); }
+      .bp-btn { min-height: 40px; padding: 8px 14px; border-radius: 9px; background: var(--hdr); color: var(--hdr-text); font-size: 15px; font-weight: 800; }
+      .bp-btn.ghost { background: transparent; color: var(--mint); box-shadow: inset 0 0 0 1px rgba(99, 226, 183, 0.5); }
+      .bp-btn:disabled { opacity: 0.55; cursor: default; }
+
+      /* ---------- Fila de salida ---------- */
+      .dep { background: var(--row1); }
+      .dep:nth-child(even) { background: var(--row2); }
+      .dep-main {
+        display: grid; grid-template-columns: var(--tcol) minmax(0, 1fr) 30px; gap: 0 10px; align-items: start;
+        padding: 8px 12px 9px; -webkit-tap-highlight-color: transparent;
+      }
+      .dep-main[role="button"] { cursor: pointer; }
+      .dep-main:focus-visible { outline: 2px solid var(--mint); outline-offset: -2px; }
+      .dep-eta { font-size: 24px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .dep-eta small { font-size: 0.62em; font-weight: 700; margin-left: 2px; }
+      .dep-eta.now { color: var(--mint); font-size: 22px; }
+      .dep-clock { font-size: 14px; font-weight: 700; color: var(--sub); font-variant-numeric: tabular-nums; }
+      .dep-state { font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+      .dep-state.late { color: var(--late); }
+      .dep-state.plan { color: var(--dim); font-weight: 600; }
+      .dep-info { min-width: 0; }
+      .dep-head { display: flex; align-items: flex-start; gap: 7px; }
+      .lpill {
+        flex: none; display: inline-flex; align-items: center; height: 24px; margin-top: 3px; padding: 0 7px;
+        border-radius: 999px; font-size: 15px; font-weight: 800; letter-spacing: -0.4px;
+        box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.75);
+      }
+      .dep-dest {
+        min-width: 0; font-size: 21px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      }
+      .dep-ticker {
+        margin-top: 2px; font-size: 14px; font-weight: 600; color: var(--sub);
+        white-space: nowrap; overflow: hidden;
+        -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 16px), transparent 100%);
+        mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 16px), transparent 100%);
+      }
+      .dep-ticker .tk { display: inline-block; }
+      .dep-ticker .tk-gap { padding: 0 0.6em; }
+      .dep-ticker.run .tk { animation: tk var(--tk-dur, 14s) linear infinite; }
+      .dep-ticker.empty { color: var(--dim); font-size: 13px; }
+      @keyframes tk { 0%, 12% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+      @media (prefers-reduced-motion: reduce) { .dep-ticker.run .tk { animation: none; } }
+      .dep-via { font-size: 26px; font-weight: 700; text-align: center; line-height: 1.15; font-variant-numeric: tabular-nums; }
+      .dep-via.none { color: var(--dim); font-size: 20px; line-height: 1.45; }
+
+      /* ---------- Paradas del tren (al tocar la fila) ---------- */
+      .dep-detail { background: var(--detail); padding: 10px 12px 12px calc(12px + var(--tcol) + 10px); }
+      .stops-head {
+        display: flex; justify-content: space-between; margin: 0 0 6px 20px;
+        font-size: 11px; font-weight: 800; color: var(--dim); text-transform: uppercase; letter-spacing: 0.6px;
+      }
+      .stops-list { list-style: none; margin: 0; padding: 0; }
+      .stops-list li {
+        position: relative; display: flex; align-items: flex-start; justify-content: space-between;
+        gap: 10px; padding: 0 0 10px 20px; font-size: 15px; font-weight: 700; line-height: 1.25;
+      }
+      .stops-list li::before {
+        content: ""; position: absolute; left: 3px; top: 5px; width: 9px; height: 9px; border-radius: 999px;
+        background: var(--detail); border: 2.5px solid var(--line-color, var(--mint)); z-index: 1;
+      }
+      .stops-list li::after {
+        content: ""; position: absolute; left: 6.5px; top: 10px; bottom: -5px; width: 2px;
+        background: var(--line-color, var(--mint)); opacity: 0.5;
+      }
+      .stops-list li:last-child { padding-bottom: 0; }
+      .stops-list li:last-child::after { display: none; }
+      .stops-list li.final::before { background: var(--line-color, var(--mint)); width: 11px; height: 11px; left: 2px; top: 4px; }
+      .stops-list li.fav .st-name { color: var(--mint); }
+      .stops-list .st-left { min-width: 0; }
+      .stops-list .st-name { display: block; }
+      .stops-list .st-sub { display: block; margin-top: 1px; font-size: 12px; font-weight: 600; color: var(--dim); }
+      .stops-list .st-sub b { color: var(--sub); font-weight: 800; }
+      .stops-list .st-sub .late { color: var(--late); font-weight: 700; }
+      .stops-list .st-sub .ok { color: var(--ok); }
+      .stops-list .st-sub .nw { white-space: nowrap; }
+      .stops-list .st-time { flex: none; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .stops-note { font-size: 12.5px; color: var(--dim); margin-top: 6px; }
+
+      .bp-msg { padding: 14px; font-size: 15px; font-weight: 600; color: var(--sub); background: var(--row1); line-height: 1.45; overflow-wrap: anywhere; }
+      .bp-msg.error { color: var(--late); }
+      .bp-msg small { color: var(--dim); font-size: 12px; }
+      .more-btn { display: block; width: 100%; padding: 11px; background: var(--detail); color: var(--mint); font-size: 14.5px; font-weight: 700; }
+      .bp-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px; background: var(--sep); color: var(--dim); font-size: 12.5px; font-weight: 600; }
+      .bp-reload { background: none; color: var(--mint); font-size: 13px; font-weight: 700; padding: 4px 2px; }
+
+      .add-row { margin-top: 16px; display: flex; justify-content: center; }
+      .add-btn { background: transparent; border: 1.5px dashed rgba(99, 226, 183, 0.5); color: var(--mint); padding: 11px 18px; border-radius: 12px; font-size: 15px; font-weight: 700; }
+
+      /* ---------- Selección de estaciones ---------- */
+      .picker-list { display: flex; flex-direction: column; }
+      .picker-row { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--row1); cursor: pointer; }
+      .picker-row:nth-child(even) { background: var(--row2); }
+      .picker-row:has(input:focus-visible) { outline: 2px solid var(--mint); outline-offset: -2px; }
+      .picker-row input[type="checkbox"] { position: absolute; opacity: 0; width: 0; height: 0; }
+      .picker-bus-icon { flex: none; width: 34px; height: 34px; border-radius: 999px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.7); }
+      .picker-bus-icon svg { width: 18px; height: 18px; }
+      .picker-label { flex: 1; min-width: 0; }
+      .picker-name { font-size: 19px; font-weight: 700; }
+      .picker-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 3px; }
+      .stopnum-tag { font-size: 12px; font-weight: 600; color: var(--dim); margin-right: 2px; }
+      .line-chip { font-size: 11.5px; font-weight: 800; padding: 1px 7px; border-radius: 999px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.65); }
+      .picker-check { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 2px solid rgba(99, 226, 183, 0.55); display: flex; align-items: center; justify-content: center; color: var(--hdr-text); }
+      .picker-check svg { width: 15px; height: 15px; opacity: 0; }
+      .picker-row:has(input:checked) .picker-check { background: var(--mint); border-color: var(--mint); }
+      .picker-row:has(input:checked) .picker-check svg { opacity: 1; }
+      .picker-custom { padding: 12px 14px; background: var(--detail); }
+      .picker-custom-label { font-size: 12.5px; font-weight: 600; color: var(--dim); margin-bottom: 8px; }
+      .picker-custom .row { display: flex; gap: 10px; align-items: flex-end; }
+      /* ---------- Buscador de estaciones ---------- */
+      .field.st-field { flex: 2 1 190px; }
+      .st-list {
+        list-style: none; margin: 8px 0 0; padding: 4px; max-height: 300px; overflow-y: auto; overscroll-behavior: contain;
+        background: #08122a; border: 1px solid rgba(99, 226, 183, 0.4); border-radius: 10px;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      }
+      html.st-open body { padding-bottom: 75vh; }
+      .bp-controls .st-list { flex: 1 1 100%; margin: 0; order: 1; }
+      .bp-controls .bp-btn { order: 2; }
+      .st-opt { padding: 7px 9px 8px; border-radius: 8px; cursor: pointer; }
+      .st-opt + .st-opt { margin-top: 1px; }
+      @media (hover: hover) { .st-opt:hover { background: rgba(255, 255, 255, 0.06); } }
+      .st-opt[aria-selected="true"] { background: rgba(99, 226, 183, 0.16); box-shadow: inset 3px 0 0 var(--mint); }
+      .st-opt-top { display: flex; align-items: baseline; gap: 10px; }
+      .st-opt-name { flex: 1; min-width: 0; font-size: 15.5px; font-weight: 700; color: #fff; }
+      .st-opt-name mark { background: none; color: var(--mint); }
+      .st-opt.current .st-opt-name::after { content: "  ✓"; color: var(--mint); }
+      .st-opt-code { flex: none; font-size: 13.5px; font-weight: 800; color: var(--mint); font-variant-numeric: tabular-nums; letter-spacing: 0.4px; }
+      .st-opt-lines { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+      .st-opt-lines .line-chip { font-size: 10.5px; padding: 0 6px; box-shadow: none; }
+      .st-empty { padding: 10px; color: var(--dim); font-size: 13.5px; line-height: 1.45; }
+      .picker-go { padding: 12px 14px 14px; background: var(--sep); }
+      .picker-go .bp-btn { width: 100%; min-height: 46px; font-size: 16.5px; }
+
+      .foot { margin-top: 20px; font-size: 12.5px; font-weight: 600; color: var(--dim); text-align: center; line-height: 1.5; }
+
+      /* ================= Pestañas ================= */
+      .tabs {
+        display: flex; gap: 6px; padding: 5px; margin: 0 0 14px; border-radius: 16px;
+        background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(99, 226, 183, 0.2);
+      }
+      .tab {
+        flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px;
+        border-radius: 12px; background: transparent; color: var(--dim); font-size: 16px; font-weight: 800;
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+      .tab .emo { font-size: 21px; line-height: 1; }
+      .tab[aria-selected="true"] { background: var(--hdr); color: var(--hdr-text); }
+      body { transition: background-color 0.25s ease, color 0.25s ease; }
+
+      /* ================= 🚌 Autobús (EMT) ================= */
+      body.tab-bus {
+        background: #f3f5fb linear-gradient(180deg, #fff1e8 0%, #f6f1ff 38%, #eef3fc 100%) fixed;
+        color: #1d2433;
+      }
+      body.tab-bus .top .subtitle { color: #6b7385; }
+      body.tab-bus .icon-btn { background: #fff; color: #e5383b; border-color: #f6cfd0; box-shadow: 0 2px 8px rgba(30, 40, 80, 0.08); }
+      body.tab-bus .tabs { background: rgba(255, 255, 255, 0.8); border-color: #ece6f2; box-shadow: 0 4px 16px rgba(30, 40, 80, 0.07); }
+      body.tab-bus .tab { color: #7a8294; }
+      body.tab-bus .tab[aria-selected="true"] { background: linear-gradient(135deg, #ff5a5f, #ff8a3d); color: #fff; box-shadow: 0 4px 12px rgba(255, 90, 95, 0.35); }
+      body.tab-bus .foot { color: #7a8294; }
+
+      #tabBus { --bus-ink: #1d2433; --bus-soft: #6b7385; --bus-line: #eef0f6; --bus-red: #e5383b; }
+      #tabBus input[type="text"] {
+        background: #f5f6fb; border: 1.5px solid #e3e6ef; color: var(--bus-ink); border-radius: 12px;
+      }
+      #tabBus input[type="text"]:focus { border-color: #ff7a59; background: #fff; }
+      #tabBus .field label { color: var(--bus-soft); font-weight: 700; }
+
+      .bus-cards { display: flex; flex-direction: column; gap: 18px; }
+      .bus-card {
+        background: #fff; border-radius: 24px; overflow: hidden;
+        box-shadow: 0 2px 4px rgba(30, 40, 80, 0.04), 0 12px 32px rgba(30, 40, 80, 0.09);
+      }
+      .bus-head {
+        display: flex; align-items: center; gap: 12px; padding: 14px 12px 14px 14px; color: #fff;
+        background: linear-gradient(135deg, var(--c1, #ff5a5f) 0%, var(--c2, #ff8a3d) 100%);
+      }
+      .bus-emoji {
+        flex: none; width: 52px; height: 52px; border-radius: 17px; background: rgba(255, 255, 255, 0.24);
+        display: flex; align-items: center; justify-content: center; font-size: 29px;
+        box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+      }
+      .bus-title { flex: 1; min-width: 0; }
+      .bus-name { font-size: 20px; font-weight: 900; line-height: 1.15; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+      .bus-sub { font-size: 13px; font-weight: 700; opacity: 0.95; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .bus-hbtn { flex: none; width: 38px; height: 38px; border-radius: 12px; background: rgba(255, 255, 255, 0.24); color: #fff; font-size: 17px; }
+      .bus-hbtn[aria-expanded="true"] { background: rgba(255, 255, 255, 0.4); }
+
+      .bus-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 12px 14px; background: #fafbfe; border-bottom: 1px solid var(--bus-line); }
+      .bus-btn { min-height: 42px; padding: 8px 14px; border-radius: 12px; font-size: 15px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #ff5a5f, #ff8a3d); }
+      .bus-btn.ghost { background: #fff; color: var(--bus-red); box-shadow: inset 0 0 0 1.5px #f6cfd0; }
+      .bus-btn.small { min-height: 36px; padding: 6px 12px; font-size: 13.5px; border-radius: 11px; display: inline-flex; align-items: center; text-decoration: none; }
+      .bus-official { padding: 12px 12px 10px; display: grid; gap: 10px; }
+      .bus-official-note { font-size: 13px; font-weight: 600; color: var(--bus-soft); line-height: 1.4; background: #effaf3; border-radius: 12px; padding: 9px 11px; }
+      .bus-official-note b { color: #15803d; }
+      .bus-official-frame { border-radius: 16px; overflow: hidden; box-shadow: inset 0 0 0 1.5px #d7efe0; background: #fff; }
+      .bus-official-frame iframe { display: block; width: 100%; height: 440px; border: 0; background: #fff; }
+      .bus-official-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+      .bus-fallback .bus-msg { padding: 14px 10px 4px; }
+      .bus-fallback .bus-official-actions { justify-content: center; }
+      .bus-official-why summary { cursor: pointer; font-size: 12px; font-weight: 700; color: #8a91a3; }
+      .bus-official-why small { display: block; margin-top: 6px; font-size: 11.5px; color: #8a91a3; line-height: 1.4; overflow-wrap: anywhere; }
+      .bus-btn:disabled { opacity: 0.55; cursor: default; }
+
+      .bus-msg { padding: 22px 16px; text-align: center; font-size: 15px; font-weight: 700; color: var(--bus-soft); line-height: 1.45; overflow-wrap: anywhere; }
+      .bus-msg .big { display: block; font-size: 34px; margin-bottom: 6px; }
+      .bus-msg.error { color: var(--bus-red); }
+      .bus-msg small { color: var(--bus-soft); font-weight: 600; font-size: 12px; }
+
+      /* Una línea y su destino */
+      .bus-arr { padding: 14px 14px 12px; border-top: 1px solid var(--bus-line); }
+      .bus-arr:first-child { border-top: none; }
+      .bus-arr-top { display: flex; align-items: center; gap: 12px; }
+      .bus-line {
+        flex: none; min-width: 56px; height: 48px; padding: 0 10px; border-radius: 15px; color: #fff;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        font-size: 21px; font-weight: 900; line-height: 1; letter-spacing: -0.3px;
+        box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.16), 0 4px 10px rgba(30, 40, 80, 0.12);
+      }
+      .bus-line small { font-size: 13px; margin-bottom: 1px; }
+      .bus-dest { flex: 1; min-width: 0; }
+      .bus-dest-lbl { font-size: 11.5px; font-weight: 800; color: #9aa1b2; text-transform: uppercase; letter-spacing: 0.5px; }
+      .bus-dest-name { font-size: 17px; font-weight: 800; color: var(--bus-ink); line-height: 1.2; overflow-wrap: anywhere; }
+      .bus-eta { flex: none; text-align: right; }
+      .bus-eta-num { font-size: 32px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .bus-eta-num small { font-size: 14px; font-weight: 800; margin-left: 2px; }
+      .bus-eta-num.txt { font-size: 15px; }
+      .bus-eta-mood { font-size: 12.5px; font-weight: 800; margin-top: 4px; white-space: nowrap; }
+      .u-now { color: #e5383b; }
+      .u-run { color: #f0562b; }
+      .u-walk { color: #d98200; }
+      .u-calm { color: #15a35a; }
+      .u-none { color: var(--bus-soft); }
+
+      /* Carril: el bus se acerca a tu parada */
+      .bus-track { position: relative; height: 38px; margin: 10px 0 0; }
+      .bus-track::before {
+        content: ""; position: absolute; left: 22px; right: 0; top: 50%; height: 8px; transform: translateY(-50%);
+        border-radius: 99px; background: repeating-linear-gradient(90deg, #e7eaf3 0 12px, #f5f6fb 12px 18px);
+      }
+      .bus-track-fill {
+        position: absolute; left: 22px; top: 50%; height: 8px; transform: translateY(-50%); border-radius: 99px;
+        background: linear-gradient(90deg, var(--lc, #ff5a5f), transparent); opacity: 0.35; transition: width 1s ease;
+      }
+      .bus-flag { position: absolute; left: 0; top: 50%; transform: translateY(-55%); font-size: 24px; }
+      .bus-veh {
+        position: absolute; top: 50%; transform: translate(-50%, -58%); font-size: 26px; line-height: 1;
+        transition: left 1s ease; filter: drop-shadow(0 2px 2px rgba(30, 40, 80, 0.18));
+      }
+      .bus-veh.next { font-size: 19px; opacity: 0.5; transform: translate(-50%, -52%); }
+      .bus-scale { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #a3a9b8; margin-top: 1px; }
+
+      .bus-row2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+      .bus-next { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--bus-soft); }
+      .bus-chip { background: #f1f3f9; border-radius: 999px; padding: 3px 10px; color: var(--bus-ink); font-weight: 800; }
+      .bus-mapbtn { background: #fff1f0; color: var(--bus-red); border-radius: 999px; padding: 7px 13px; font-size: 13.5px; font-weight: 800; }
+      .bus-mapbtn[aria-expanded="true"] { background: var(--bus-red); color: #fff; }
+      .bus-map { margin-top: 10px; }
+      .bus-map-canvas { height: 190px; border-radius: 18px; overflow: hidden; background: #eef1f7; border: 1px solid var(--bus-line); }
+      .bus-map-addr { margin-top: 7px; font-size: 13px; font-weight: 700; color: var(--bus-soft); }
+      .bus-map-canvas .leaflet-control-attribution { font-size: 9px; }
+
+      .bus-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 14px; background: #fafbfe; border-top: 1px solid var(--bus-line); font-size: 12.5px; font-weight: 700; color: #8a91a3; }
+      .bus-reload { background: none; color: var(--bus-red); font-size: 13.5px; font-weight: 800; padding: 4px 2px; }
+
+      .bus-addbtn { background: #fff; border: 2px dashed #f3b9b0; color: var(--bus-red); padding: 12px 20px; border-radius: 16px; font-size: 15px; font-weight: 800; }
+
+      /* Selección de paradas */
+      .bus-picker { background: #fff; border-radius: 26px; overflow: hidden; box-shadow: 0 2px 4px rgba(30, 40, 80, 0.04), 0 12px 32px rgba(30, 40, 80, 0.09); }
+      .bus-picker-hero { padding: 22px 16px 18px; text-align: center; color: #fff; background: linear-gradient(135deg, #ff5a5f 0%, #ff8a3d 100%); }
+      .bus-hero-emoji { font-size: 46px; line-height: 1; }
+      .bus-picker-title { font-size: 21px; font-weight: 900; margin-top: 8px; }
+      .bus-picker-sub { font-size: 13.5px; font-weight: 700; opacity: 0.92; margin-top: 3px; }
+      .bus-prow { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--bus-line); cursor: pointer; }
+      .bus-prow:first-child { border-top: none; }
+      .bus-prow input[type="checkbox"] { position: absolute; opacity: 0; width: 0; height: 0; }
+      .bus-prow:has(input:focus-visible) { outline: 2px solid #ff7a59; outline-offset: -2px; }
+      .bus-prow-emoji {
+        flex: none; width: 46px; height: 46px; border-radius: 15px; display: flex; align-items: center; justify-content: center;
+        font-size: 25px; background: linear-gradient(135deg, var(--c1), var(--c2));
+      }
+      .bus-prow-label { flex: 1; min-width: 0; }
+      .bus-prow-name { font-size: 16.5px; font-weight: 800; color: var(--bus-ink); }
+      .bus-prow-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 4px; }
+      .bus-prow-num { font-size: 12.5px; font-weight: 700; color: var(--bus-soft); margin-right: 3px; }
+      .bus-lchip { font-size: 12px; font-weight: 900; color: #fff; padding: 2px 8px; border-radius: 8px; }
+      .bus-check { flex: none; width: 28px; height: 28px; border-radius: 999px; border: 2.5px solid #dfe3ec; display: flex; align-items: center; justify-content: center; color: #fff; transition: all 0.15s ease; }
+      .bus-check svg { width: 15px; height: 15px; opacity: 0; }
+      .bus-prow:has(input:checked) { background: #fff7f5; }
+      .bus-prow:has(input:checked) .bus-check { background: linear-gradient(135deg, #ff5a5f, #ff8a3d); border-color: transparent; }
+      .bus-prow:has(input:checked) .bus-check svg { opacity: 1; }
+      .bus-pcustom { padding: 14px; background: #fafbfe; border-top: 1px solid var(--bus-line); }
+      .bus-pcustom-lbl { font-size: 13px; font-weight: 800; color: var(--bus-soft); margin-bottom: 8px; }
+      .bus-pcustom .row { display: flex; gap: 10px; }
+      .bus-pcustom-hint { font-size: 12px; font-weight: 600; color: #8a91a3; margin: -2px 0 10px; line-height: 1.4; }
+      .bus-eta-num small.pre { font-size: 12px; margin: 0 4px 0 0; }
+      .bus-eta-num.clock { font-size: 24px; }
+      .bus-pgo { padding: 14px; }
+      .bus-bigbtn {
+        width: 100%; min-height: 52px; border-radius: 16px; font-size: 17px; font-weight: 900; color: #fff;
+        background: linear-gradient(135deg, #ff5a5f, #ff8a3d); box-shadow: 0 8px 20px rgba(255, 90, 95, 0.35);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .bus-veh, .bus-track-fill { transition: none; }
+      }
+
+      [hidden] { display: none !important; }
+
+      @media (max-width: 360px) {
+        :root { --tcol: 70px; }
+        .dep-dest { font-size: 18px; }
+        .dep-eta, .dep-via { font-size: 22px; }
+        .bp-clock { font-size: 26px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <div class="top">
+        <div>
+          <h1 id="appTitle">Mis trenes</h1>
+          <div class="subtitle" id="appSubtitle">Cercanías Madrid · salidas en directo</div>
+        </div>
+        <button class="icon-btn" id="editSelection" type="button" title="Elegir estaciones" aria-label="Elegir estaciones" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        </button>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="Tipo de transporte">
+        <button class="tab" type="button" role="tab" data-tab="tren" aria-selected="true"><span class="emo" aria-hidden="true">🚆</span>Cercanías</button>
+        <button class="tab" type="button" role="tab" data-tab="bus" aria-selected="false"><span class="emo" aria-hidden="true">🚌</span>Bus</button>
+      </nav>
+
+      <div id="tabTren">
+      <section class="bp picker" id="picker">
+        <header class="bp-head">
+          <div class="bp-titles">
+            <div class="bp-kind">Estaciones</div>
+            <div class="bp-station">Elige cuáles quieres ver</div>
+          </div>
+          <div class="bp-right"><div class="bp-clock"></div></div>
+        </header>
+        <div class="picker-list" id="pickerList"></div>
+        <div class="picker-custom">
+          <div class="picker-custom-label">¿Otra estación? Añádela aquí</div>
+          <div class="row">
+            <div class="field st-field">
+              <label for="pickerCustomStop">Estación</label>
+              <input type="text" id="pickerCustomStop" placeholder="Nombre o código" />
+            </div>
+            <div class="field">
+              <label for="pickerCustomLines">Líneas</label>
+              <input type="text" id="pickerCustomLines" placeholder="p. ej. C3, C4" />
+            </div>
+          </div>
+        </div>
+        <div class="picker-go">
+          <button class="bp-btn" id="pickerStart" type="button">Ver salidas</button>
+        </div>
+      </section>
+
+      <div id="mainView" hidden>
+        <div class="boards" id="stops"></div>
+        <div class="add-row">
+          <button class="add-btn" id="addStop" type="button">+ Añadir estación</button>
+        </div>
+      </div>
+
+      <div class="foot">
+        El tiempo que falta ya cuenta el retraso. Toca un tren para ver sus paradas.<br />
+        Datos en directo de Renfe · se actualiza cada minuto
+      </div>
+      </div>
+
+      <div id="tabBus" hidden>
+        <section class="bus-picker" id="busPicker">
+          <div class="bus-picker-hero">
+            <div class="bus-hero-emoji" aria-hidden="true">🚌</div>
+            <div class="bus-picker-title">¿Qué paradas quieres ver?</div>
+            <div class="bus-picker-sub">Elige una o varias · podrás cambiarlo con ⚙</div>
+          </div>
+          <div id="busPickerList"></div>
+          <div class="bus-pcustom">
+            <div class="bus-pcustom-lbl">➕ ¿Otra parada? Añádela aquí</div>
+            <div class="bus-pcustom-hint">🔴 EMT: el número de la parada (3255) · 🟢 Interurbanos: el código de 5 cifras, con el 0 inicial (07937)</div>
+            <div class="row">
+              <div class="field">
+                <label for="busCustomStop">Nº de parada</label>
+                <input type="text" id="busCustomStop" placeholder="p. ej. 3255 o 07937" inputmode="numeric" />
+              </div>
+              <div class="field">
+                <label for="busCustomLines">Líneas</label>
+                <input type="text" id="busCustomLines" placeholder="p. ej. 85, 123" />
+              </div>
+            </div>
+          </div>
+          <div class="bus-pgo"><button class="bus-bigbtn" id="busStart" type="button">🚌 Ver mis paradas</button></div>
+        </section>
+        <div id="busMain" hidden>
+          <div class="bus-cards" id="busCards"></div>
+          <div class="add-row"><button class="bus-addbtn" id="busAdd" type="button">➕ Añadir parada</button></div>
+        </div>
+        <div class="foot">
+          El 🚌 se acerca a tu 🚏 según los minutos que faltan · toca 📍 para verlo en el mapa.<br />
+          Datos en directo de EMT Madrid y del Consorcio de Transportes · se actualiza cada 30 s
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /* ---------- Colores de línea (aprox. a los oficiales de Cercanías Madrid) ---------- */
+      // Colores oficiales de las líneas, los mismos que usa el Consorcio (crtm.es).
+      const LINE_COLORS = {
+        C1: "#4FB0E5",
+        C2: "#008B45",
+        C3: "#9F2E86",
+        C4: "#005AA3",
+        C5: "#FFCC00",
+        C7: "#FF3333",
+        C8: "#878787",
+        C9: "#F6A22E",
+        C10: "#99CC66",
+      };
+      const FALLBACK_PALETTE = ["#DD3B45", "#3D7BF0", "#1FA971", "#E8A02C", "#8B5CF6"];
+
+      function colorForLine(linea) {
+        const base = String(linea).toUpperCase().replace(/[A-Z]$/, (m, i) =>
+          i > 1 ? "" : m,
+        );
+        if (LINE_COLORS[base]) return LINE_COLORS[base];
+        let hash = 0;
+        for (let i = 0; i < linea.length; i++) {
+          hash = (hash * 31 + linea.charCodeAt(i)) % 997;
+        }
+        return FALLBACK_PALETTE[hash % FALLBACK_PALETTE.length];
+      }
+      function textOn(hex) {
+        const n = parseInt(hex.slice(1), 16);
+        const r = (n >> 16) & 255,
+          g = (n >> 8) & 255,
+          b = n & 255;
+        return 0.299 * r + 0.587 * g + 0.114 * b > 165 ? "#1d1d1d" : "#ffffff";
+      }
+
+      /* ---------- Itinerarios de línea (para "Próximas paradas") ----------
+         [código Renfe/Adif, nombre]. El código solo hace falta en las
+         estaciones que se usan para cortar el recorrido (las tuyas y las
+         cabeceras); el resto se reconoce por nombre. */
+      const C4_TRONCO = [
+        ["37012", "Parla"],
+        ["", "Getafe Sector 3"],
+        ["", "Getafe Centro"],
+        ["37010", "Las Margaritas-Universidad"],
+        ["", "Villaverde Alto"],
+        ["60100", "Villaverde Bajo"],
+        ["18000", "Atocha"],
+        ["18101", "Sol"],
+        ["18002", "Nuevos Ministerios"],
+        ["17000", "Chamartín"],
+        ["17001", "Fuencarral"],
+        ["", "Cantoblanco Universidad"],
+      ];
+      const ROUTES = {
+        C3: [
+          ["60200", "Aranjuez"],
+          ["", "Ciempozuelos"],
+          ["", "Valdemoro"],
+          ["", "Pinto"],
+          ["", "Getafe Industrial"],
+          ["", "El Casar"],
+          ["", "San Cristóbal Industrial"],
+          ["", "San Cristóbal de los Ángeles"],
+          ["60100", "Villaverde Bajo"],
+          ["18000", "Atocha"],
+          ["18101", "Sol"],
+          ["18002", "Nuevos Ministerios"],
+          ["17000", "Chamartín"],
+        ],
+        C4A: [
+          ...C4_TRONCO,
+          ["", "Universidad Pontificia Comillas"],
+          ["", "Valdelasfuentes"],
+          ["19003", "Alcobendas-S. S. de los Reyes"],
+        ],
+        C4B: [
+          ...C4_TRONCO,
+          ["", "El Goloso"],
+          ["", "Tres Cantos"],
+          ["17005", "Colmenar Viejo"],
+        ],
+        C5: [
+          ["35607", "Móstoles-El Soto"],
+          ["", "Móstoles"],
+          ["35610", "Las Retamas"],
+          ["", "Alcorcón"],
+          ["", "San José de Valderas"],
+          ["", "Cuatro Vientos"],
+          ["", "Las Águilas"],
+          ["", "Maestra Justa Freire-Polideportivo Aluche"],
+          ["35600", "Aluche"],
+          ["", "Laguna"],
+          ["35609", "Embajadores"],
+          ["18000", "Atocha"],
+          ["", "Méndez Álvaro"],
+          ["", "Doce de Octubre"],
+          ["", "Orcasitas"],
+          ["", "Puente Alcocer"],
+          ["", "Villaverde Alto"],
+          ["35009", "Zarzaquemada"],
+          ["", "Leganés"],
+          ["35011", "Parque Polvoranca"],
+          ["", "La Serna-Fuenlabrada"],
+          ["35002", "Fuenlabrada"],
+          ["35012", "Humanes"],
+        ],
+      };
+
+      function normName(s) {
+        return String(s || "")
+          .normalize("NFD")
+          .replace(/[̀-ͯ]/g, "")
+          .toLowerCase()
+          .replace(/^madrid[\s-]+/, "")
+          .replace(/[\s-]+cercanias$/, "")
+          .replace(/[^a-z0-9]+/g, " ")
+          .trim();
+      }
+
+      function routeFor(linea) {
+        const L = String(linea).toUpperCase();
+        return ROUTES[L] || ROUTES[L.replace(/[A-Z]$/, "")] || null;
+      }
+
+      function findInRoute(seq, code, name) {
+        if (code) {
+          const byCode = seq.findIndex(([c]) => c && c === code);
+          if (byCode >= 0) return byCode;
+        }
+        const n = normName(name);
+        if (!n) return -1;
+        return seq.findIndex(([, nm]) => normName(nm) === n);
+      }
+
+      // Paradas que hará el tren después de esta estación, hasta su destino.
+      function nextStopsFor(linea, stationCode, stationName, destCode, destName) {
+        const seq = routeFor(linea);
+        if (!seq) return null;
+        const i = findInRoute(seq, stationCode, stationName);
+        const j = findInRoute(seq, destCode, destName);
+        if (i < 0 || j < 0 || i === j) return null;
+        return i < j ? seq.slice(i + 1, j + 1) : seq.slice(j, i).reverse();
+      }
+
+      /* ---------- Estaciones ---------- */
+      const DEFAULT_STATIONS = [
+        { code: "60100", lines: "C3, C4", nickname: "Villaverde Bajo" },
+        { code: "18101", lines: "C3, C4", nickname: "Sol" },
+        { code: "18000", lines: "C3, C4, C5", nickname: "Atocha" },
+        { code: "35609", lines: "C5", nickname: "Embajadores" },
+        { code: "17000", lines: "C3, C4", nickname: "Chamartín" },
+      ];
+
+      /* Todas las estaciones del núcleo de Cercanías Madrid.
+         [código Renfe, nombre, líneas que paran (según el Consorcio), otros nombres para buscar] */
+      const STATIONS = [
+        ["10000", "Príncipe Pío", "C7 C10", ""],
+        ["10001", "Aravaca", "C7 C10", ""],
+        ["10002", "Pozuelo", "C7 C10", ""],
+        ["10005", "Las Rozas", "C7 C10", ""],
+        ["10007", "Majadahonda", "C7 C10", ""],
+        ["10010", "El Barrial-Centro Comercial Pozuelo", "C7 C10", ""],
+        ["10100", "Pinar de las Rozas", "C8 C10", ""],
+        ["10101", "Las Matas", "C8 C10", ""],
+        ["10103", "Torrelodones", "C8 C10", ""],
+        ["10104", "Galapagar-La Navata", "C8 C10", ""],
+        ["10200", "Villalba de Guadarrama", "C8 C10", "Collado Villalba"],
+        ["10201", "San Yago", "C8a", ""],
+        ["10202", "Las Zorreras-Navalquejigo", "C8a", ""],
+        ["10203", "El Escorial", "C8a", ""],
+        ["10204", "Zarzalejo", "C8a", ""],
+        ["10205", "Robledo de Chavela", "C8a", ""],
+        ["10206", "Santa María de la Alameda-Peguerinos", "C8a", ""],
+        ["12001", "Los Negrales", "C8b", ""],
+        ["12002", "Alpedrete", "C8b", ""],
+        ["12004", "Collado Mediano", "C8b", ""],
+        ["12005", "Los Molinos-Guadarrama", "C8b", ""],
+        ["12006", "Cercedilla", "C8b C9", ""],
+        ["12020", "Puerto de Navacerrada", "C9", ""],
+        ["12023", "Cotos", "C9", "Los Cotos"],
+        ["17000", "Chamartín-Clara Campoamor", "C1 C2 C3 C4 C7 C8 C10", "Madrid"],
+        ["17001", "Fuencarral", "C4", ""],
+        ["17003", "El Goloso", "C4b", ""],
+        ["17004", "Tres Cantos", "C4b", ""],
+        ["17005", "Colmenar Viejo", "C4b", ""],
+        ["17009", "Cantoblanco Universidad", "C4", "Universidad Autonoma"],
+        ["18000", "Atocha", "C2 C3 C4 C5 C7 C8 C10", "Madrid Puerta de Atocha Almudena Grandes"],
+        ["18001", "Recoletos", "C2 C7 C8 C10", ""],
+        ["18002", "Nuevos Ministerios", "C2 C3 C4 C7 C8 C10", ""],
+        ["18003", "Méndez Álvaro (Pasillo Verde)", "C5 C10", "Mendez Alvaro PV"],
+        ["18004", "Delicias", "C10", ""],
+        ["18005", "Pirámides", "C10", ""],
+        ["18101", "Sol", "C3 C4", "Puerta del Sol"],
+        ["19001", "Universidad Pontificia Comillas", "C4a", ""],
+        ["19002", "Valdelasfuentes", "C4a", ""],
+        ["19003", "Alcobendas-San Sebastián de los Reyes", "C4a", ""],
+        ["35001", "Leganés", "C5", ""],
+        ["35002", "Fuenlabrada", "C5", ""],
+        ["35009", "Zarzaquemada", "C5", ""],
+        ["35010", "La Serna-Fuenlabrada", "C5", ""],
+        ["35011", "Parque Polvoranca", "C5", ""],
+        ["35012", "Humanes", "C5", ""],
+        ["35600", "Aluche", "C5", ""],
+        ["35601", "Maestra Justa Freire-Polideportivo Aluche", "C5", "Fanjul"],
+        ["35602", "Las Águilas", "C5", ""],
+        ["35603", "Cuatro Vientos", "C5", ""],
+        ["35604", "San José de Valderas", "C5", ""],
+        ["35605", "Alcorcón", "C5", ""],
+        ["35606", "Móstoles", "C5", ""],
+        ["35607", "Móstoles-El Soto", "C5", ""],
+        ["35608", "Laguna", "C5", ""],
+        ["35609", "Embajadores", "C5", ""],
+        ["35610", "Las Retamas", "C5", ""],
+        ["35701", "Méndez Álvaro", "C5", ""],
+        ["35702", "Doce de Octubre", "C5", ""],
+        ["35703", "Orcasitas", "C5", ""],
+        ["35704", "Puente Alcocer", "C5", ""],
+        ["37001", "Villaverde Alto", "C4 C5", ""],
+        ["37002", "Getafe Centro", "C4", ""],
+        ["37010", "Las Margaritas-Universidad", "C4", ""],
+        ["37011", "Getafe Sector 3", "C4", ""],
+        ["37012", "Parla", "C4", ""],
+        ["60100", "Villaverde Bajo", "C3 C4", ""],
+        ["60101", "San Cristóbal Industrial", "C3", ""],
+        ["60102", "Getafe Industrial", "C3", ""],
+        ["60103", "Pinto", "C3", ""],
+        ["60104", "Valdemoro", "C3", ""],
+        ["60105", "Ciempozuelos", "C3", ""],
+        ["60107", "San Cristóbal de los Ángeles", "C3", ""],
+        ["60109", "El Casar", "C3", ""],
+        ["60200", "Aranjuez", "C3", ""],
+        ["70001", "Vallecas", "C2 C7 C8", ""],
+        ["70002", "Asamblea de Madrid-Entrevías", "C2 C7 C8", ""],
+        ["70003", "El Pozo", "C2 C7 C8", ""],
+        ["70100", "Vicálvaro", "C2 C7 C8", ""],
+        ["70101", "San Fernando de Henares", "C2 C7 C8", ""],
+        ["70102", "Torrejón de Ardoz", "C2 C7 C8", ""],
+        ["70103", "Alcalá de Henares", "C2 C7 C8", ""],
+        ["70104", "Meco", "C2 C8", ""],
+        ["70105", "Azuqueca", "C2 C8", ""],
+        ["70107", "Alcalá de Henares-Universidad", "C2 C8", ""],
+        ["70108", "Coslada", "C2 C7 C8", ""],
+        ["70109", "Santa Eugenia", "C2 C7 C8", ""],
+        ["70111", "La Garena", "C2 C7 C8", ""],
+        ["70112", "Soto del Henares", "C2 C7 C8", ""],
+        ["70200", "Guadalajara", "C2 C8", ""],
+        ["97100", "Pitis", "C7 C8", ""],
+        ["97200", "Mirasierra-Paco de Lucía", "C7 C8", ""],
+        ["97201", "Ramón y Cajal", "C7 C8", ""],
+        ["98003", "Fuente de la Mora", "C1", ""],
+        ["98304", "Valdebebas", "C1", ""],
+        ["98305", "Aeropuerto T4", "C1", "Barajas Terminal 4"],
+      ].map(([code, name, lines, alt]) => ({ code, name, lines: lines.split(" "), alt }));
+      const stationByCode = new Map(STATIONS.map((s) => [s.code, s]));
+      const KNOWN_STATIONS = STATIONS.map((s) => [s.code, s.name]);
+
+      const stopsEl = document.getElementById("stops");
+      const addBtn = document.getElementById("addStop");
+      const pickerEl = document.getElementById("picker");
+      const pickerListEl = document.getElementById("pickerList");
+      const pickerStartBtn = document.getElementById("pickerStart");
+      const pickerCustomStop = document.getElementById("pickerCustomStop");
+      const pickerCustomLines = document.getElementById("pickerCustomLines");
+      const mainViewEl = document.getElementById("mainView");
+      const editSelectionBtn = document.getElementById("editSelection");
+
+      function parseWantedLines(raw) {
+        return String(raw || "")
+          .split(",")
+          .map((s) => s.trim().toUpperCase().replace(/^C-/, "C"))
+          .filter(Boolean);
+      }
+
+      // "C4" incluye C4a y C4b, pero "C1" no incluye C10.
+      function lineMatches(linea, wanted) {
+        if (!wanted.length) return true;
+        const L = String(linea).toUpperCase();
+        return wanted.some(
+          (w) => L === w || (L.startsWith(w) && /^[A-Z]$/.test(L.slice(w.length))),
+        );
+      }
+
+      function escapeHtml(s) {
+        return String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+      }
+
+      /* ---------- Buscador de estaciones: desplegable con búsqueda ---------- */
+      // Pasa cada letra a minúscula sin tilde, y lo que no es letra ni número a espacio
+      // (misma longitud que el original, para poder resaltar lo encontrado).
+      const foldChar = (c) =>
+        /[0-9a-zñ]/i.test(c.normalize("NFD")[0])
+          ? c.normalize("NFD")[0].toLowerCase().replace("ñ", "n")
+          : " ";
+      const fold = (s) => Array.from(String(s || "")).map(foldChar).join("");
+      const foldQuery = (s) => fold(s).replace(/\s+/g, " ").trim();
+      STATIONS.forEach((s) => {
+        s.search = " " + fold(s.name + " " + s.alt).replace(/\s+/g, " ").trim();
+      });
+      const STATIONS_SORTED = STATIONS.slice().sort((a, b) => a.name.localeCompare(b.name, "es"));
+
+      const stationLabel = (code) => {
+        const s = stationByCode.get(String(code || "").trim());
+        return s ? `${s.name} · ${s.code}` : String(code || "");
+      };
+      // Del texto del campo saca el código: "Atocha · 18000", "18000" o "Atocha".
+      function stationCodeFrom(text) {
+        const v = String(text || "").trim();
+        if (!v) return "";
+        const m = v.match(/(\d{5})\s*$/) || v.match(/\b(\d{5})\b/);
+        if (m) return m[1];
+        const q = foldQuery(v);
+        const hit = STATIONS.find((s) => foldQuery(s.name) === q);
+        return hit ? hit.code : v;
+      }
+      const lineChips = (lines) =>
+        lines
+          .map((l) => {
+            const c = colorForLine(l);
+            return `<span class="line-chip" style="background:${c};color:${textOn(c)};">${escapeHtml(l)}</span>`;
+          })
+          .join("");
+
+      function searchStations(q) {
+        const toks = foldQuery(q).split(" ").filter(Boolean);
+        if (!toks.length) return STATIONS_SORTED;
+        const hits = [];
+        for (const s of STATIONS) {
+          let score = 0;
+          let ok = true;
+          for (const t of toks) {
+            if (/^\d+$/.test(t)) {
+              if (s.code.startsWith(t)) continue;
+              ok = false;
+              break;
+            }
+            const at = s.search.indexOf(t);
+            if (at < 0) {
+              ok = false;
+              break;
+            }
+            score += at === 1 ? 0 : s.search[at - 1] === " " ? 1 : 3;
+          }
+          if (ok) hits.push([score, s]);
+        }
+        hits.sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name, "es"));
+        return hits.map((h) => h[1]);
+      }
+
+      function highlight(name, q) {
+        const toks = foldQuery(q).split(" ").filter((t) => t && !/^\d+$/.test(t));
+        if (!toks.length) return escapeHtml(name);
+        const folded = fold(name);
+        const marks = new Array(name.length).fill(false);
+        for (const t of toks) {
+          let i = folded.indexOf(t);
+          while (i >= 0) {
+            if (i === 0 || folded[i - 1] === " ") {
+              for (let k = i; k < i + t.length; k++) marks[k] = true;
+              break;
+            }
+            i = folded.indexOf(t, i + 1);
+          }
+          if (i < 0) {
+            const j = folded.indexOf(t);
+            if (j >= 0) for (let k = j; k < j + t.length; k++) marks[k] = true;
+          }
+        }
+        const chars = Array.from(name);
+        let out = "";
+        let open = false;
+        chars.forEach((ch, k) => {
+          if (marks[k] && !open) (out += "<mark>"), (open = true);
+          if (!marks[k] && open) (out += "</mark>"), (open = false);
+          out += escapeHtml(ch);
+        });
+        return out + (open ? "</mark>" : "");
+      }
+
+      let comboSeq = 0;
+      // Convierte un campo de texto en un desplegable con búsqueda de estaciones.
+      // La lista se mete en "host" (debajo de los campos), así no queda recortada.
+      function attachStationCombo(input, host, { onPick } = {}) {
+        const id = "stl-" + ++comboSeq;
+        const list = document.createElement("ul");
+        list.className = "st-list";
+        list.id = id;
+        list.setAttribute("role", "listbox");
+        list.setAttribute("aria-label", "Estaciones de Cercanías");
+        list.hidden = true;
+        host.appendChild(list);
+        input.setAttribute("role", "combobox");
+        input.setAttribute("aria-autocomplete", "list");
+        input.setAttribute("aria-expanded", "false");
+        input.setAttribute("aria-controls", id);
+        input.setAttribute("autocomplete", "off");
+        input.setAttribute("autocapitalize", "off");
+        input.spellcheck = false;
+
+        let items = [];
+        let active = -1;
+        const isPicked = () => / · \d{5}$/.test(input.value) && stationByCode.has(stationCodeFrom(input.value));
+        if (isPicked()) input.dataset.picked = stationCodeFrom(input.value);
+
+        function setActive(i, scroll = true) {
+          active = i;
+          list.querySelectorAll(".st-opt").forEach((li, k) => li.setAttribute("aria-selected", k === i ? "true" : "false"));
+          const li = i >= 0 ? list.children[i] : null;
+          if (li) {
+            input.setAttribute("aria-activedescendant", li.id);
+            if (scroll) li.scrollIntoView({ block: "nearest" });
+          } else input.removeAttribute("aria-activedescendant");
+        }
+        function render(q) {
+          items = searchStations(q);
+          const current = input.dataset.picked || "";
+          list.innerHTML = items.length
+            ? items
+                .map(
+                  (s, i) => `<li class="st-opt${s.code === current ? " current" : ""}" role="option" id="${id}-${i}" data-i="${i}" aria-selected="false">
+          <div class="st-opt-top"><span class="st-opt-name">${highlight(s.name, q)}</span><span class="st-opt-code">${s.code}</span></div>
+          <div class="st-opt-lines">${lineChips(s.lines)}</div></li>`,
+                )
+                .join("")
+            : `<li class="st-empty">Ninguna estación coincide con «${escapeHtml(q)}».<br>Si sabes el código de 5 cifras, escríbelo tal cual.</li>`;
+          const cur = items.findIndex((s) => s.code === current);
+          setActive(q.trim() && items.length ? 0 : cur, false);
+          const sel = list.children[active];
+          if (sel) list.scrollTop = Math.max(0, sel.offsetTop - list.clientHeight / 2 + sel.offsetHeight / 2);
+          else list.scrollTop = 0;
+        }
+        /* Que la lista quepa en lo que se ve: sube el campo arriba de la pantalla si la lista
+           quedaría por debajo (o detrás del teclado) y ajusta su alto al hueco que queda. */
+        function fit(scroll) {
+          if (list.hidden) return;
+          const vv = window.visualViewport;
+          const vTop = vv ? vv.offsetTop : 0;
+          const vH = vv ? vv.height : window.innerHeight;
+          const field = input.closest(".field") || input;
+          if (scroll) {
+            const fTop = field.getBoundingClientRect().top - vTop;
+            const lTop = list.getBoundingClientRect().top - vTop;
+            const wanted = Math.min(list.scrollHeight, 260); // al menos unas cuantas estaciones
+            if (fTop < 0 || lTop + wanted > vH - 8) window.scrollBy(0, fTop - 8);
+          }
+          const room = vH - (list.getBoundingClientRect().top - vTop) - 8;
+          list.style.maxHeight = Math.max(140, Math.min(320, Math.floor(room))) + "px";
+        }
+        const onViewport = () => fit(true);
+        let fitTimer = 0;
+        let downInside = false; // dónde empezó el último toque
+        function open(q) {
+          render(q);
+          const wasHidden = list.hidden;
+          list.hidden = false;
+          input.setAttribute("aria-expanded", "true");
+          if (wasHidden) {
+            document.documentElement.classList.add("st-open"); // deja sitio para subir el campo
+            if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewport);
+            fit(false);
+            clearTimeout(fitTimer);
+            fitTimer = setTimeout(() => fit(true), 280);
+          } else fit(false);
+        }
+        function close() {
+          if (list.hidden) return;
+          list.hidden = true;
+          input.setAttribute("aria-expanded", "false");
+          input.removeAttribute("aria-activedescendant");
+          if (window.visualViewport) window.visualViewport.removeEventListener("resize", onViewport);
+          if (!document.querySelector(".st-list:not([hidden])")) document.documentElement.classList.remove("st-open");
+        }
+        function pick(s) {
+          input.value = `${s.name} · ${s.code}`;
+          input.dataset.picked = s.code;
+          close();
+          if (onPick) onPick(s);
+        }
+
+        input.addEventListener("focus", () => {
+          if (isPicked()) {
+            open("");
+            input.select();
+          } else open(input.value);
+        });
+        input.addEventListener("click", () => {
+          if (list.hidden) open(isPicked() ? "" : input.value);
+        });
+        input.addEventListener("input", () => open(input.value));
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            if (list.hidden) return open(isPicked() ? "" : input.value);
+            const n = items.length;
+            if (!n) return;
+            setActive(e.key === "ArrowDown" ? (active + 1) % n : (active - 1 + n) % n);
+          } else if (e.key === "Enter" && !list.hidden && active >= 0 && items[active]) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            pick(items[active]);
+          } else if (e.key === "Escape" && !list.hidden) {
+            e.preventDefault();
+            e.stopPropagation();
+            close();
+          } else if (e.key === "Tab") close();
+        });
+        // Que tocar la lista no quite el foco del campo (y no se cierre antes de elegir).
+        list.addEventListener("mousedown", (e) => e.preventDefault());
+        list.addEventListener("click", (e) => {
+          if (!downInside) return;
+          const li = e.target.closest(".st-opt");
+          if (li) pick(items[Number(li.dataset.i)]);
+        });
+        document.addEventListener(
+          "pointerdown",
+          (e) => {
+            downInside = e.target === input || list.contains(e.target);
+          },
+          true,
+        );
+        document.addEventListener(
+          "click",
+          (e) => {
+            if (list.hidden || e.target === input || list.contains(e.target)) return;
+            if (downInside) {
+              // El toque empezó en el buscador y la pantalla se movió: ese clic no es para otra cosa.
+              e.preventDefault();
+              e.stopPropagation();
+              return;
+            }
+            close();
+          },
+          true,
+        );
+        return { close };
+      }
+
+      /* ---------- Horas: Renfe da "dd-mm-aaaa HH:MM:SS" en hora de Madrid ---------- */
+      let madridFmt = null;
+      try {
+        madridFmt = new Intl.DateTimeFormat("en-US", {
+          timeZone: "Europe/Madrid",
+          hourCycle: "h23",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        });
+      } catch (e) {
+        madridFmt = null;
+      }
+      function madridOffsetMs(ts) {
+        if (!madridFmt) return -new Date(ts).getTimezoneOffset() * 60000;
+        const p = {};
+        madridFmt.formatToParts(new Date(ts)).forEach((x) => (p[x.type] = x.value));
+        const asUTC = Date.UTC(
+          +p.year,
+          +p.month - 1,
+          +p.day,
+          +p.hour % 24,
+          +p.minute,
+          +p.second,
+        );
+        return asUTC - ts;
+      }
+      function parseRenfeTime(str) {
+        const m = /(\d{2})-(\d{2})-(\d{4})\s+(\d{2}):(\d{2})(?::(\d{2}))?/.exec(
+          str || "",
+        );
+        if (!m) return null;
+        const wall = Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0));
+        return {
+          t: wall - madridOffsetMs(wall),
+          hhmm: `${m[4]}:${m[5]}`,
+        };
+      }
+
+      /* ---------- Descarga del panel de salidas ---------- */
+      async function fetchWithTimeout(url, ms, opts = {}) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), ms);
+        try {
+          return await fetch(url, { ...opts, signal: ctrl.signal, cache: "no-store" });
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      /* Proxy propio opcional (p. ej. un Cloudflare Worker). Vacío = no se usa:
+         la app lee los datos directamente y, si hace falta, por intermediarios gratuitos. */
+      const MY_PROXY = "";
+      // Si la app está publicada en una web (p. ej. Vercel con vercel.json),
+      // los datos se piden a /renfe/estacion/… de la propia web, sin proxy aparte.
+      const HOSTED = /^https?:$/.test(location.protocol);
+
+      function getProxyBase() {
+        return MY_PROXY.trim();
+      }
+      try {
+        localStorage.removeItem("cercanias.proxy"); // ajuste de una versión anterior
+      } catch (e) {}
+      function proxiedUrl(base, target) {
+        const clean = base.replace(/\?.*$/, "").replace(/\/+$/, "");
+        return `${clean}/?url=${encodeURIComponent(target)}`;
+      }
+
+      /* Servicio de Renfe que usa su web para la lista de una estación.
+         Su formato no está documentado: se acepta el mismo que el panel de
+         tiempo-real.renfe.com o cualquier lista de trenes con campos parecidos. */
+      const STATION_API =
+        "https://epe.api.renfe.es/epe/catalogo-pro/hcr-cercanias-middleware/estaciones/";
+
+      function normalizeBoard(data, code) {
+        if (data && data.estacion && Array.isArray(data.estacion.salidas)) return data;
+        const looksLikeDeparture = (o) =>
+          o && typeof o === "object" && ("linea" in o || "tripId" in o || "horaSalida" in o);
+        const findArr = (o, depth) => {
+          if (!o || typeof o !== "object" || depth > 4) return null;
+          if (Array.isArray(o)) return o.length && looksLikeDeparture(o[0]) ? o : null;
+          for (const k of Object.keys(o)) {
+            const r = findArr(o[k], depth + 1);
+            if (r) return r;
+          }
+          return null;
+        };
+        const arr = findArr(data, 0);
+        const est = (data && (data.estacion || data.station)) || data || {};
+        if (!arr) {
+          // Lista vacía (estación sin trenes ahora mismo).
+          const isEmptyList = (o) =>
+            o && ["trenes", "salidas"].some((k) => Array.isArray(o[k]) && o[k].length === 0);
+          if (isEmptyList(data) || isEmptyList(est))
+            return { estacion: { stopId: String(est.stopId || code), nombre: est.nombre || "", salidas: [] } };
+          return null;
+        }
+        const salidas = arr.map((s) => ({
+          trenId: s.trenId || s.idTren || "",
+          tripId: s.tripId || "",
+          linea: s.linea || "",
+          destino: String(s.destino || ""),
+          destinoNombre: s.destinoNombre || s.nombreDestino || "",
+          horaSalida:
+            s.horaSalida || s.horaSalidaReal || s.horaSalidaPlanificada ||
+            s.horaLlegadaReal || s.horaLlegadaPlanificada || "",
+          horaSalidaReal: s.horaSalidaReal || s.horaLlegadaReal,
+          horaSalidaPlanificada: s.horaSalidaPlanificada || s.horaLlegadaPlanificada,
+          via: s.via,
+          accesible: s.accesible,
+        }));
+        return {
+          estacion: { stopId: String(est.stopId || est.codigo || code), nombre: est.nombre || "", salidas },
+        };
+      }
+
+      let preferredAttempt = 0; // recuerda qué vía funcionó la última vez
+
+      async function fetchStation(code) {
+        const target = `https://tiempo-real.renfe.com/renfe-json-cutter/write/salidas/estacion/${encodeURIComponent(code)}.json?t=${Math.floor(Date.now() / 30000)}`;
+        const encoded = encodeURIComponent(target);
+        const myProxy = getProxyBase();
+
+        const attempts = [];
+        if (HOSTED)
+          attempts.push({
+            name: "esta web",
+            url: `/renfe/estacion/${encodeURIComponent(code)}.json?t=${Math.floor(Date.now() / 30000)}`,
+            timeout: 10000,
+            sameOrigin: true,
+          });
+        if (myProxy) attempts.push({ name: "tu proxy", url: proxiedUrl(myProxy, target), timeout: 10000 });
+        attempts.push(
+          { name: "Renfe (epe)", url: STATION_API + encodeURIComponent(code), timeout: 7000, epe: true },
+          { name: "directo", url: target, timeout: 6000 },
+          { name: "allorigins", url: `https://api.allorigins.win/raw?url=${encoded}`, timeout: 15000 },
+          { name: "codetabs", url: `https://api.codetabs.com/v1/proxy?quest=${encoded}`, timeout: 12000 },
+        );
+        if (preferredAttempt >= attempts.length) preferredAttempt = 0;
+        // La propia web o el proxy propio se prueban siempre primero; si no, la última vía que funcionó.
+        const start = HOSTED || myProxy ? 0 : preferredAttempt;
+        const order = attempts.map((_, i) => (i + start) % attempts.length);
+
+        const errors = [];
+        for (const idx of order) {
+          const attempt = attempts[idx];
+          try {
+            const res = await fetchWithTimeout(
+              attempt.url,
+              attempt.timeout,
+              attempt.epe ? { headers: TRIP_HEADERS, credentials: "omit" } : {},
+            );
+            if (attempt.sameOrigin && res.status === 404 && res.headers.get("x-vercel-error")) {
+              // 404 de la propia Vercel: falta vercel.json (no es "sin trenes").
+              throw new Error("falta vercel.json");
+            }
+            if (res.status === 404 && !attempt.epe) {
+              // Renfe devuelve 404 cuando la estación no tiene trenes previstos.
+              preferredAttempt = idx;
+              return { estacion: { stopId: code, nombre: "", salidas: [] }, empty: true };
+            }
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const raw = JSON.parse(await res.text());
+            const data = attempt.epe ? normalizeBoard(raw, code) : raw;
+            if (!data || !data.estacion) throw new Error(attempt.epe ? "formato no reconocido" : "respuesta inesperada");
+            preferredAttempt = idx;
+            return data;
+          } catch (e) {
+            errors.push(attempt.name + ": " + (e.name === "AbortError" ? "sin respuesta" : e.message));
+          }
+        }
+        const err = new Error("todas las vías fallaron — " + errors.join(" | "));
+        err.noProxy = !myProxy && !HOSTED;
+        throw err;
+      }
+
+      /* ---------- Detalle de un tren: paradas reales, horas y vías ----------
+         Es el mismo servicio que usa "Ver detalle" en renfe.com. Solo se pide
+         al desplegar las paradas de un tren. */
+      const TRIP_API =
+        "https://epe.api.renfe.es/epe/catalogo-pro/hcr-cercanias-middleware/trenes/";
+      // Identificador público que usa la web de Renfe para este servicio.
+      // Si Renfe lo cambia, basta con copiar el nuevo aquí.
+      const TRIP_CLIENT_ID = "34a20f347a218faa2781152e1d5b1d8a";
+      const TRIP_HEADERS = { Accept: "application/json", "x-ibm-client-id": TRIP_CLIENT_ID };
+      const TRIP_FRESH_MS = 45000;
+      const tripCache = new Map(); // tripId -> { at, data }
+      const tripInflight = new Map();
+      let tripPreferred = "";
+
+      function cachedTrip(tripId) {
+        const c = tripCache.get(tripId);
+        return c ? { data: c.data, fresh: Date.now() - c.at < TRIP_FRESH_MS } : null;
+      }
+
+      function fetchTrip(tripId) {
+        const c = cachedTrip(tripId);
+        if (c && c.fresh) return Promise.resolve(c.data);
+        if (tripInflight.has(tripId)) return tripInflight.get(tripId);
+
+        const p = (async () => {
+          const id = encodeURIComponent(tripId);
+          const target = TRIP_API + id;
+          const myProxy = getProxyBase();
+          const attempts = [];
+          if (HOSTED) attempts.push({ name: "esta web", url: `/renfe/tren/${id}`, sameOrigin: true });
+          attempts.push({ name: "directo", url: target });
+          if (myProxy) attempts.push({ name: "tu proxy", url: proxiedUrl(myProxy, target) });
+          attempts.sort((a, b) => (b.name === tripPreferred) - (a.name === tripPreferred));
+
+          const errors = [];
+          for (const attempt of attempts) {
+            try {
+              const res = await fetchWithTimeout(attempt.url, 9000, {
+                headers: TRIP_HEADERS,
+                credentials: "omit",
+              });
+              if (attempt.sameOrigin && res.status === 404 && res.headers.get("x-vercel-error"))
+                throw new Error("falta vercel.json");
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              const data = JSON.parse(await res.text());
+              if (!data || !data.tren || !Array.isArray(data.tren.estaciones))
+                throw new Error("respuesta inesperada");
+              tripPreferred = attempt.name;
+              tripCache.set(tripId, { at: Date.now(), data });
+              return data;
+            } catch (e) {
+              errors.push(attempt.name + ": " + (e.name === "AbortError" ? "sin respuesta" : e.message));
+            }
+          }
+          throw new Error(errors.join(" | "));
+        })();
+
+        tripInflight.set(tripId, p);
+        p.finally(() => tripInflight.delete(tripId)).catch(() => {});
+        return p;
+      }
+
+      function prettyStation(name) {
+        return String(name || "")
+          .replace(/^Madrid-/, "")
+          .replace(/\s+Cercan[ií]as$/, "");
+      }
+
+      // Paradas del tren después de esta estación, con hora y vía.
+      function tripStopsAfter(data, stationCode, stationName) {
+        const stops = (data && data.tren && data.tren.estaciones) || [];
+        let i = stops.findIndex((s) => String(s.stopId) === stationCode);
+        if (i < 0) i = stops.findIndex((s) => normName(s.nombre) === normName(stationName));
+        if (i < 0) return null;
+        return stops.slice(i + 1).map((s) => {
+          const plan = parseRenfeTime(s.horaLlegadaPlanificada);
+          const real = parseRenfeTime(s.horaLlegadaReal);
+          const t = real || plan;
+          return {
+            code: String(s.stopId || ""),
+            name: prettyStation(s.nombre),
+            hhmm: t ? t.hhmm : "",
+            planHhmm: plan ? plan.hhmm : "",
+            realtime: Boolean(real),
+            delay: real && plan ? Math.round((real.t - plan.t) / 60000) : 0,
+            via: s.via ? String(s.via) : "",
+          };
+        });
+      }
+
+      function departuresFrom(data, wanted) {
+        const est = data.estacion || {};
+        const code = String(est.stopId || "");
+        const now = Date.now();
+        return (est.salidas || [])
+          .filter((s) => String(s.destino) !== code) // trenes que terminan aquí: no salen
+          .filter((s) => lineMatches(s.linea || "", wanted))
+          .map((s) => {
+            const est_ = parseRenfeTime(s.horaSalida);
+            const plan = parseRenfeTime(s.horaSalidaPlanificada) || est_;
+            if (!est_) return null;
+            const realtime = Boolean(s.horaSalidaReal);
+            const delayMin = plan ? Math.round((est_.t - plan.t) / 60000) : 0;
+            return {
+              tripId: s.tripId || s.trenId || "",
+              tren: s.trenId || "",
+              linea: s.linea || "?",
+              destino: String(s.destino || ""),
+              destinoNombre: s.destinoNombre || "",
+              t: est_.t,
+              hhmm: est_.hhmm,
+              planHhmm: plan ? plan.hhmm : est_.hhmm,
+              realtime,
+              delayMin,
+              via: s.via ? String(s.via) : "",
+            };
+          })
+          .filter((d) => d && d.t > now - 60000)
+          .sort((a, b) => a.t - b.t);
+      }
+
+      /* ---------- Panel de estación (estilo teleindicador) ---------- */
+      const INITIAL_ROWS = 6;
+      const reduceMotion =
+        window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function favouriteCodes() {
+        return new Set(
+          liveCards
+            .filter((c) => c.isConnected)
+            .map((c) => c.currentCode && c.currentCode())
+            .filter(Boolean),
+        );
+      }
+
+      // Reloj de la cabecera, en hora de Madrid.
+      let clockFmt = null;
+      try {
+        clockFmt = new Intl.DateTimeFormat("es-ES", {
+          timeZone: "Europe/Madrid",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hourCycle: "h23",
+        });
+      } catch (e) {
+        clockFmt = null;
+      }
+      function updateClocks() {
+        const now = new Date();
+        let h, m, s;
+        if (clockFmt) {
+          const p = {};
+          clockFmt.formatToParts(now).forEach((x) => (p[x.type] = x.value));
+          [h, m, s] = [p.hour, p.minute, p.second];
+        } else {
+          [h, m, s] = [now.getHours(), now.getMinutes(), now.getSeconds()].map((v) =>
+            String(v).padStart(2, "0"),
+          );
+        }
+        const html = `${h}:${m}<small>.${s}</small>`;
+        document.querySelectorAll(".bp-clock").forEach((el) => {
+          if (el.innerHTML !== html) el.innerHTML = html;
+        });
+      }
+      setInterval(updateClocks, 1000);
+
+      function formatRelative(ms) {
+        const s = Math.floor(ms / 1000);
+        if (s < 10) return "justo ahora";
+        if (s < 60) return `hace ${s} s`;
+        const m = Math.floor(s / 60);
+        if (m < 60) return `hace ${m} min`;
+        return `hace ${Math.floor(m / 60)} h`;
+      }
+
+      // Minutos que faltan contados como en los paneles de Renfe: diferencia entre el minuto de la
+      // salida y el minuto actual del reloj (las horas de Renfe vienen sin segundos). Antes se
+      // redondeaba hacia abajo el tiempo exacto y casi siempre salía un minuto menos.
+      const minutesUntil = (t) => Math.floor(t / 60000) - Math.floor(Date.now() / 60000);
+
+      function setEta(el, t) {
+        const mins = minutesUntil(t);
+        el.classList.toggle("now", mins <= 0);
+        if (mins <= 0) el.textContent = "Ahora";
+        else if (mins < 60) el.innerHTML = `${mins}<small>min</small>`;
+        else el.innerHTML = `${Math.floor(mins / 60)}<small>h</small>${String(mins % 60).padStart(2, "0")}`;
+      }
+
+      // Paradas que van pasando, como en las pantallas de las estaciones.
+      function setupTicker(el) {
+        const tk = el.querySelector(".tk");
+        if (!tk) return;
+        const text = el.dataset.text || "";
+        el.classList.remove("run");
+        tk.textContent = text;
+        if (reduceMotion || !text || el.classList.contains("empty")) return;
+        if (tk.scrollWidth <= el.clientWidth + 1) return;
+        const t = escapeHtml(text);
+        tk.innerHTML = `${t}<span class="tk-gap">·</span>${t}<span class="tk-gap">·</span>`;
+        const half = tk.scrollWidth / 2;
+        tk.style.setProperty("--tk-dur", Math.max(8, half / 28).toFixed(1) + "s");
+        el.classList.add("run");
+      }
+      let resizeTimer = null;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(
+          () => document.querySelectorAll(".dep-ticker").forEach(setupTicker),
+          200,
+        );
+      });
+
+      // "C4b" -> "C-4b", como en las pantallas.
+      function pillLabel(linea) {
+        const l = String(linea || "");
+        return /^C\d/i.test(l) ? "C-" + l.slice(1) : l;
+      }
+
+      function luminance(hex) {
+        const n = parseInt(String(hex).slice(1), 16);
+        return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+      }
+
+      function buildStopCard(code, lines, nickname) {
+        const card = document.createElement("section");
+        card.className = "bp";
+        card.innerHTML = `
+    <header class="bp-head">
+      <div class="bp-titles">
+        <div class="bp-kind">Salidas</div>
+        <div class="bp-station">${escapeHtml(nickname || (code ? "Estación " + code : "Nueva estación"))}</div>
+      </div>
+      <div class="bp-right"><div class="bp-clock"></div><div class="bp-vialbl">Vía</div></div>
+      <button class="bp-edit" type="button" aria-expanded="false" aria-label="Cambiar estación o líneas" title="Cambiar estación o líneas">✎</button>
+    </header>
+    <div class="bp-controls" hidden>
+      <div class="field st-field">
+        <label>Estación</label>
+        <input type="text" class="stopnum-input" value="${escapeHtml(stationLabel(code))}" placeholder="Nombre o código" aria-label="Estación">
+      </div>
+      <div class="field">
+        <label>Líneas</label>
+        <input type="text" class="lines-input" value="${escapeHtml(lines)}" placeholder="todas">
+      </div>
+      <button class="bp-btn refresh-btn" type="button">Consultar</button>
+      <button class="bp-btn ghost remove-btn" type="button">Quitar</button>
+    </div>
+    <div class="bp-body"><div class="bp-msg">Cargando…</div></div>
+    <footer class="bp-foot">
+      <span class="bp-updated">—</span>
+      <button class="bp-reload" type="button">↻ Actualizar</button>
+    </footer>
+  `;
+
+        const $ = (s) => card.querySelector(s);
+        const codeInput = $(".stopnum-input");
+        const linesInput = $(".lines-input");
+        const refreshBtn = $(".refresh-btn");
+        const removeBtn = $(".remove-btn");
+        const reloadBtn = $(".bp-reload");
+        const editBtn = $(".bp-edit");
+        const controls = $(".bp-controls");
+        const stationEl = $(".bp-station");
+        const updatedEl = $(".bp-updated");
+        const body = $(".bp-body");
+        // Al elegir una estación en el buscador, se consulta directamente.
+        attachStationCombo(codeInput, controls, { onPick: () => load() });
+
+        let title = nickname;
+        let loadedCode = code;
+        let lastData = null;
+        let lastUpdatedAt = null;
+        let showAll = false;
+        let loading = false;
+        const openTrips = new Set();
+
+        function setControls(open) {
+          controls.hidden = !open;
+          editBtn.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+        if (!code) setControls(true);
+        editBtn.addEventListener("click", () => setControls(controls.hidden));
+
+        function showMsg(html, isError) {
+          body.innerHTML = `<div class="bp-msg${isError ? " error" : ""}">${html}</div>`;
+        }
+
+        function updatedText() {
+          if (!lastUpdatedAt) return "—";
+          const hhmm = lastUpdatedAt.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+          return `Actualizado ${hhmm} · ${formatRelative(Date.now() - lastUpdatedAt.getTime())}`;
+        }
+
+        async function load({ silent = false } = {}) {
+          if (loading) return;
+          const num = stationCodeFrom(codeInput.value);
+          if (!num) {
+            showMsg("Elige una estación en el buscador.", true);
+            setControls(true);
+            return;
+          }
+          if (num !== loadedCode) {
+            // Estación cambiada: el nombre puesto ya no vale.
+            title = "";
+            loadedCode = num;
+            stationEl.textContent = stationByCode.get(num)?.name || "Estación " + num;
+            if (stationByCode.has(num)) {
+              codeInput.value = stationLabel(num);
+              codeInput.dataset.picked = num;
+            }
+            lastData = null;
+          }
+          loading = true;
+          refreshBtn.disabled = true;
+          reloadBtn.disabled = true;
+          reloadBtn.textContent = "↻ …";
+          if (!silent || !lastData) showMsg("Consultando estación " + escapeHtml(num) + "…");
+
+          try {
+            const data = await fetchStation(num);
+            lastData = data;
+            lastUpdatedAt = new Date();
+            const est = data.estacion || {};
+            if (!title && est.nombre) stationEl.textContent = prettyStation(est.nombre);
+            render();
+          } catch (err) {
+            if (!silent || !lastData) {
+              const hint = err.noProxy
+                ? "<br><br>Renfe no ha dejado leer los datos esta vez. Prueba de nuevo en un momento."
+                : HOSTED
+                  ? "<br><br>Si acabas de publicarla, comprueba que subiste también el archivo vercel.json."
+                  : "";
+              showMsg(
+                `No se ha podido consultar la estación.${hint}<br><small>(${escapeHtml(err.message)})</small>`,
+                true,
+              );
+            }
+          } finally {
+            loading = false;
+            refreshBtn.disabled = false;
+            reloadBtn.disabled = false;
+            reloadBtn.textContent = "↻ Actualizar";
+          }
+        }
+
+        function render() {
+          if (!lastData) return;
+          const wanted = parseWantedLines(linesInput.value);
+          const est = lastData.estacion || {};
+          const deps = departuresFrom(lastData, wanted);
+          const favs = favouriteCodes();
+          updatedEl.textContent = updatedText();
+
+          if (deps.length === 0) {
+            showMsg(
+              wanted.length
+                ? "No hay trenes de esas líneas en las próximas dos horas."
+                : "No hay trenes previstos en las próximas dos horas.",
+            );
+            return;
+          }
+
+          body.innerHTML = "";
+          const visible = showAll ? deps : deps.slice(0, INITIAL_ROWS);
+          visible.forEach((d) => body.appendChild(buildDepartureRow(d, est, favs, openTrips)));
+
+          if (deps.length > INITIAL_ROWS) {
+            const more = document.createElement("button");
+            more.type = "button";
+            more.className = "more-btn";
+            more.textContent = showAll ? "Ver menos" : `Ver ${deps.length - INITIAL_ROWS} trenes más`;
+            more.addEventListener("click", () => {
+              showAll = !showAll;
+              render();
+            });
+            body.appendChild(more);
+          }
+          requestAnimationFrame(() => body.querySelectorAll(".dep-ticker").forEach(setupTicker));
+        }
+
+        function tick() {
+          if (!lastData) return;
+          updatedEl.textContent = updatedText();
+          body.querySelectorAll(".dep").forEach((row) => {
+            const t = Number(row.dataset.t);
+            if (t < Date.now() - 60000) {
+              row.remove();
+              return;
+            }
+            const eta = row.querySelector(".dep-eta");
+            if (eta) setEta(eta, t);
+          });
+        }
+
+        refreshBtn.addEventListener("click", () => load());
+        reloadBtn.addEventListener("click", () => load({ silent: true }));
+        codeInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") load();
+        });
+        linesInput.addEventListener("keydown", (e) => {
+          if (e.key !== "Enter") return;
+          if (lastData && stationCodeFrom(codeInput.value) === loadedCode) render();
+          else load();
+        });
+        linesInput.addEventListener("change", () => {
+          if (lastData && stationCodeFrom(codeInput.value) === loadedCode) render();
+        });
+        removeBtn.addEventListener("click", () => card.remove());
+
+        card.load = load;
+        card.tick = tick;
+        card.render = render;
+        card.currentCode = () => stationCodeFrom(codeInput.value);
+        return card;
+      }
+
+      function buildDepartureRow(d, est, favs, openTrips) {
+        const row = document.createElement("div");
+        row.className = "dep";
+        row.dataset.t = String(d.t);
+
+        const color = colorForLine(d.linea);
+        const dotColor = luminance(color) < 70 ? "#8fdcf7" : color;
+        const stationCode = String(est.stopId || "");
+        const stationName = est.nombre || "";
+
+        // Recorrido habitual de la línea (sin horas) como respaldo inmediato.
+        const staticStops = nextStopsFor(d.linea, stationCode, stationName, d.destino, d.destinoNombre);
+        let items = (staticStops || []).map(([c, n]) => ({ code: c, name: n }));
+        let timed = false;
+        const itemsFromTrip = (data) => {
+          const r = data ? tripStopsAfter(data, stationCode, stationName) : null;
+          return r && r.length ? r : null;
+        };
+        const cached = d.tripId ? cachedTrip(d.tripId) : null;
+        const fromCache = cached && itemsFromTrip(cached.data);
+        if (fromCache) {
+          items = fromCache;
+          timed = true;
+        }
+        const canExpand = Boolean(d.tripId) || items.length > 0;
+
+        let state;
+        if (!d.realtime) state = `<div class="dep-state plan">por horario</div>`;
+        else if (d.delayMin > 0) state = `<div class="dep-state late">horario ${escapeHtml(d.planHhmm)}</div>`;
+        else state = "";
+        const via = d.via
+          ? `<div class="dep-via" aria-label="Vía ${escapeHtml(d.via)}">${escapeHtml(d.via)}</div>`
+          : `<div class="dep-via none" aria-label="Vía sin asignar">–</div>`;
+
+        row.innerHTML = `
+    <div class="dep-main"${canExpand ? ' role="button" tabindex="0" aria-expanded="false"' : ""}>
+      <div class="dep-time">
+        <div class="dep-eta"></div>
+        <div class="dep-clock">${escapeHtml(d.hhmm)}</div>
+        ${state}
+      </div>
+      <div class="dep-info">
+        <div class="dep-head">
+          <span class="lpill" style="background:${color};color:${textOn(color)};" aria-label="Línea ${escapeHtml(d.linea)}">${escapeHtml(pillLabel(d.linea))}</span>
+          <div class="dep-dest">${escapeHtml(prettyStation(d.destinoNombre) || "—")}</div>
+        </div>
+        <div class="dep-ticker"><span class="tk"></span></div>
+      </div>
+      ${via}
+    </div>
+    <div class="dep-detail" hidden>
+      <div class="stops-head" hidden><span>Próximas paradas</span><span>Llega</span></div>
+      <ol class="stops-list" style="--line-color:${dotColor};"></ol>
+      <div class="stops-note" hidden></div>
+    </div>
+  `;
+        setEta(row.querySelector(".dep-eta"), d.t);
+
+        const main = row.querySelector(".dep-main");
+        const detail = row.querySelector(".dep-detail");
+        const list = row.querySelector(".stops-list");
+        const note = row.querySelector(".stops-note");
+        const stopsHead = row.querySelector(".stops-head");
+        const ticker = row.querySelector(".dep-ticker");
+
+        function updateTicker() {
+          const mids = items.slice(0, -1).map((s) => s.name); // paradas intermedias
+          ticker.classList.toggle("empty", mids.length === 0);
+          if (mids.length) ticker.dataset.text = mids.join(" · ");
+          else if (items.length === 1) ticker.dataset.text = "Sin paradas intermedias";
+          else if (canExpand) ticker.dataset.text = "Toca para ver las paradas";
+          else ticker.dataset.text = "";
+          ticker.hidden = !ticker.dataset.text;
+          if (row.isConnected) setupTicker(ticker);
+          else ticker.querySelector(".tk").textContent = ticker.dataset.text;
+        }
+
+        function renderList() {
+          list.innerHTML = items
+            .map((s, i) => {
+              const cls = [i === items.length - 1 ? "final" : "", s.code && favs.has(s.code) ? "fav" : ""]
+                .filter(Boolean)
+                .join(" ");
+              if (!timed) return `<li class="${cls}"><span class="st-name">${escapeHtml(s.name)}</span></li>`;
+              const parts = [];
+              if (s.via) parts.push(`<span class="nw">Vía <b>${escapeHtml(s.via)}</b></span>`);
+              if (!s.realtime) parts.push(`<span class="nw">según horario</span>`);
+              else if (s.delay > 0)
+                parts.push(`<span class="nw">horario ${escapeHtml(s.planHhmm)}</span> · <span class="nw late">${s.delay} min tarde</span>`);
+              else parts.push(`<span class="nw ok">en hora</span>`);
+              return `<li class="${cls}">
+                <span class="st-left"><span class="st-name">${escapeHtml(s.name)}</span><span class="st-sub">${parts.join(" · ")}</span></span>
+                <span class="st-time">${escapeHtml(s.hhmm)}</span>
+              </li>`;
+            })
+            .join("");
+          stopsHead.hidden = !timed;
+          if (timed) setNote("");
+        }
+
+        const isOpen = () => !detail.hidden;
+        function setNote(text) {
+          note.textContent = text || "";
+          note.hidden = !text;
+        }
+        function setOpen(open) {
+          detail.hidden = !open;
+          if (canExpand) main.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+
+        async function loadDetail() {
+          if (!d.tripId) return;
+          const c = cachedTrip(d.tripId);
+          if (c && c.fresh && timed) return;
+          if (!timed) setNote("Cargando horas de cada parada…");
+          try {
+            const real = itemsFromTrip(await fetchTrip(d.tripId));
+            if (!real) throw new Error("sin paradas");
+            items = real;
+            timed = true;
+            renderList();
+            updateTicker();
+          } catch (e) {
+            if (!timed)
+              setNote(
+                items.length
+                  ? "Recorrido habitual de la línea; no se han podido cargar las horas."
+                  : "No se han podido cargar las paradas de este tren.",
+              );
+          }
+        }
+
+        function toggle() {
+          const open = !isOpen();
+          if (open) openTrips.add(d.tripId);
+          else openTrips.delete(d.tripId);
+          setOpen(open);
+          if (open) loadDetail();
+        }
+
+        renderList();
+        updateTicker();
+        if (canExpand) {
+          setOpen(openTrips.has(d.tripId));
+          if (isOpen()) loadDetail();
+          main.addEventListener("click", toggle);
+          main.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              toggle();
+            }
+          });
+        }
+        return row;
+      }
+
+      const liveCards = [];
+
+      function addStop(code = "", lines = "", nickname = "") {
+        const card = buildStopCard(code, lines, nickname);
+        stopsEl.appendChild(card);
+        liveCards.push(card);
+        card.load();
+      }
+
+      addBtn.addEventListener("click", () => addStop("", "C3, C4, C5"));
+
+      /* ---------- Pantalla de selección inicial ---------- */
+      const TRAIN_ICON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="14" rx="3"></rect><path d="M5 10h14M9 21l1.5-4M15 21l-1.5-4"></path></svg>`;
+      const CHECK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+
+      function buildPickerList() {
+        pickerListEl.innerHTML = "";
+        DEFAULT_STATIONS.forEach((s, i) => {
+          const row = document.createElement("label");
+          row.className = "picker-row";
+          const wanted = parseWantedLines(s.lines);
+          const iconColor = colorForLine(wanted[0] || "C");
+          const chips = wanted
+            .map((l) => {
+              const c = colorForLine(l);
+              return `<span class="line-chip" style="background:${c};color:${textOn(c)};">${escapeHtml(l)}</span>`;
+            })
+            .join("");
+          row.innerHTML = `
+      <input type="checkbox" data-idx="${i}" checked>
+      <div class="picker-bus-icon" style="background:${iconColor};color:${textOn(iconColor)};">${TRAIN_ICON_SVG}</div>
+      <div class="picker-label">
+        <div class="picker-name">${escapeHtml(s.nickname || "Estación " + s.code)}</div>
+        <div class="picker-meta">
+          <span class="stopnum-tag">Nº ${escapeHtml(s.code)}</span>${chips}
+        </div>
+      </div>
+      <div class="picker-check">${CHECK_SVG}</div>
+    `;
+          pickerListEl.appendChild(row);
+        });
+      }
+      buildPickerList();
+
+      function showPicker() {
+        liveCards.length = 0;
+        stopsEl.innerHTML = "";
+        mainViewEl.setAttribute("hidden", "");
+        pickerCustomStop.value = "";
+        pickerCustomLines.value = "";
+        pickerEl.removeAttribute("hidden");
+        editSelectionBtn.setAttribute("hidden", "");
+        updateClocks();
+      }
+
+      function startWithSelection() {
+        const checked = Array.from(
+          pickerListEl.querySelectorAll('input[type="checkbox"]:checked'),
+        ).map((cb) => DEFAULT_STATIONS[Number(cb.dataset.idx)]);
+
+        const customStop = stationCodeFrom(pickerCustomStop.value);
+
+        if (checked.length === 0 && !customStop) {
+          pickerListEl.firstElementChild?.querySelector("input")?.focus();
+          return;
+        }
+
+        checked.forEach((s) => addStop(s.code, s.lines, s.nickname));
+        if (customStop) {
+          const known = stationByCode.get(customStop);
+          addStop(customStop, pickerCustomLines.value.trim(), known ? known.name : "");
+        }
+
+        pickerEl.setAttribute("hidden", "");
+        mainViewEl.removeAttribute("hidden");
+        editSelectionBtn.removeAttribute("hidden");
+        updateClocks();
+      }
+
+      attachStationCombo(pickerCustomStop, pickerCustomStop.closest(".picker-custom"));
+      pickerStartBtn.addEventListener("click", startWithSelection);
+      editSelectionBtn.addEventListener("click", () => (activeTab === "bus" ? Bus.showPicker() : showPicker()));
+      [pickerCustomStop, pickerCustomLines].forEach((input) => {
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") startWithSelection();
+        });
+      });
+
+      /* ---------- Cuenta atrás y refresco automático ---------- */
+      // La cuenta atrás se recalcula cada 15 s sin pedir nada a Renfe.
+      setInterval(() => {
+        if (activeTab !== "tren") return;
+        liveCards.forEach((card) => card.isConnected && card.tick());
+      }, 15000);
+
+      // Los datos se vuelven a pedir cada minuto mientras la app está a la vista.
+      setInterval(() => {
+        if (document.visibilityState !== "visible" || activeTab !== "tren") return;
+        liveCards.forEach((card) => card.isConnected && card.load({ silent: true }));
+      }, 60000);
+
+      // Al volver a la app (p. ej. desbloquear el móvil), refresca enseguida.
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && activeTab === "tren") {
+          liveCards.forEach((card) => card.isConnected && card.load({ silent: true }));
+        }
+      });
+
+      /* ---------- Service worker (necesario para poder instalar la app) ---------- */
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("sw.js").catch(() => {
+            /* Si falla (p. ej. abierto como archivo local), la app sigue funcionando igual. */
+          });
+        });
+      }
+
+      /* =====================================================================
+         🚌 AUTOBÚS (EMT Madrid) — va aparte para no tocar nada del Cercanías
+         ===================================================================== */
+      const Bus = (() => {
+        const DEFAULT_STOPS = [
+          { stopnum: "5073", lines: "85, 123, N12", nickname: "🏡 Casa - Metales" },
+          { stopnum: "3255", lines: "85, 123, N12", nickname: "🏡 Berrocal-Limonita" },
+          { stopnum: "4980", lines: "85, 123, N12", nickname: "🚅 Villaverde Bajo" },
+          { stopnum: "1440", lines: "85, 123", nickname: "🚅 Villaverde Bajo - Cruce - LIDL" },
+          { stopnum: "1167", lines: "85, N12", nickname: "🏛️ Reina Sofía" },
+        ];
+        const PALETTE = ["#E5383B", "#2F6FEB", "#12A26B", "#F08A12", "#8B4CF0", "#E4488B", "#0A9EB3", "#4F5DF0"];
+        const GRADS = [
+          ["#ff5a5f", "#ff8a3d"],
+          ["#3b82f6", "#6366f1"],
+          ["#10b981", "#06b6d4"],
+          ["#a855f7", "#ec4899"],
+          ["#f59e0b", "#f97316"],
+          ["#0ea5e9", "#22c55e"],
+        ];
+        const REFRESH_MS = 30000;
+        const TRACK_MAX_MIN = 30;
+
+        const $id = (id) => document.getElementById(id);
+        const pickerEl = $id("busPicker");
+        const listEl = $id("busPickerList");
+        const customStop = $id("busCustomStop");
+        const customLines = $id("busCustomLines");
+        const startBtn = $id("busStart");
+        const mainEl = $id("busMain");
+        const cardsEl = $id("busCards");
+        const addBtn = $id("busAdd");
+        const cards = [];
+        let gradCounter = 0;
+
+        function hashIdx(str, n) {
+          let h = 0;
+          for (const ch of String(str)) h = (h * 31 + ch.codePointAt(0)) % 9973;
+          return h % n;
+        }
+        const isNight = (l) => /^N\d/i.test(l);
+        const lineColor = (l, kind) =>
+          isNight(l)
+            ? "#23245e"
+            : kind === "inter"
+              ? "#1f9d55"
+              : kind === "urb"
+                ? "#d7262d"
+                : PALETTE[hashIdx(l, PALETTE.length)];
+
+        function splitEmoji(nick) {
+          const m = String(nick || "").match(
+            /^\s*(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*(.*)$/u,
+          );
+          return m
+            ? { emoji: m[1], name: m[2], found: true }
+            : { emoji: "🚏", name: String(nick || "").trim(), found: false };
+        }
+        const parseLines = (raw) =>
+          String(raw || "")
+            .split(",")
+            .map((s) => s.trim().toUpperCase())
+            .filter(Boolean);
+
+        // "ESTACION DE ATOCHA" -> "Estación de Atocha"
+        const SMALL = new Set(["de", "del", "la", "las", "los", "el", "y", "a", "en"]);
+        const FIX = { estacion: "estación", plaza: "plaza", avda: "avda.", pza: "pza." };
+        function niceName(s) {
+          const t = String(s || "")
+            .trim()
+            .replace(/Cº(?=\S)/g, "Cº ")
+            .replace(/(\S)\(/g, "$1 (");
+          if (!t) return t;
+          let first = true;
+          return t
+            .split(/(\s+|-|\/|\.|\(|\)|,)/)
+            .map((w) => {
+              if (!/\p{L}/u.test(w)) return w;
+              let out = w;
+              if (w === w.toUpperCase()) {
+                const low = w.toLowerCase();
+                const base = FIX[low] || low;
+                out = !first && SMALL.has(low) ? base : base.charAt(0).toUpperCase() + base.slice(1);
+              }
+              first = false;
+              return out;
+            })
+            .join("");
+        }
+
+        /* ---------- Datos de la EMT ---------- */
+        let preferred = "";
+        async function fetchStop(num) {
+          const q = `stopnum=${encodeURIComponent(num)}&size=3`;
+          const target = `https://www.emtmadrid.es/PMVVisor/pmv.aspx?${q}`;
+          const enc = encodeURIComponent(target);
+          const myProxy = getProxyBase();
+          const attempts = [];
+          if (HOSTED) attempts.push({ name: "esta web", url: `/emt/pmv?${q}` });
+          attempts.push({ name: "directo", url: target });
+          if (myProxy) attempts.push({ name: "tu proxy", url: proxiedUrl(myProxy, target) });
+          attempts.push(
+            { name: "allorigins", url: `https://api.allorigins.win/raw?url=${enc}` },
+            { name: "codetabs", url: `https://api.codetabs.com/v1/proxy?quest=${enc}` },
+          );
+          attempts.sort((a, b) => (b.name === preferred) - (a.name === preferred));
+
+          const errors = [];
+          for (const a of attempts) {
+            try {
+              const res = await fetchWithTimeout(a.url, 9000, { mode: "cors" });
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              const text = await res.text();
+              if (!text || !text.includes("Parada")) throw new Error("respuesta inesperada");
+              preferred = a.name;
+              return text;
+            } catch (e) {
+              errors.push(a.name + ": " + (e.name === "AbortError" ? "sin respuesta" : e.message));
+            }
+          }
+          throw new Error(errors.join(" | "));
+        }
+
+        function latLng(href) {
+          const m = String(href || "").match(/q=(-?\d+\.\d+),(-?\d+\.\d+)/);
+          return m ? { lat: parseFloat(m[1]), lng: parseFloat(m[2]) } : null;
+        }
+
+        /* ---------- Interurbanos y urbanos de otros municipios (Consorcio de Transportes) ----------
+           Paradas de 5 cifras (07937) o con prefijo 8_ (8_07937). */
+        const isInterurban = (num) => /^8_\d+$/i.test(num) || /^\d{5}$/.test(num);
+        const crtmCode = (num) => (/^8_/i.test(num) ? "8_" + num.slice(2) : "8_" + num);
+        // Panel oficial del Consorcio: se puede incrustar desde un archivo local aunque sus datos no se puedan leer.
+        const crtmPanelUrl = (num, bust) =>
+          `https://www.crtm.es/widgets/${bust ? "?t=" + bust : ""}#/stop/${crtmCode(num)}`;
+        try {
+          localStorage.removeItem("bus.crtm.panel"); // ajuste de una versión anterior
+        } catch (e) {}
+
+        // Saca el JSON del Consorcio aunque llegue envuelto (allorigins /get) o convertido a texto (Jina).
+        function extractCrtmJson(text) {
+          const s = String(text || "");
+          let i = s.indexOf('{"stopTimes"');
+          if (i < 0) i = s.indexOf("{");
+          if (i < 0) throw new Error("respuesta inesperada");
+          let depth = 0;
+          let inStr = false;
+          let esc = false;
+          let end = -1;
+          for (let k = i; k < s.length; k++) {
+            const ch = s[k];
+            if (inStr) {
+              if (esc) esc = false;
+              else if (ch === "\\") esc = true;
+              else if (ch === '"') inStr = false;
+              continue;
+            }
+            if (ch === '"') inStr = true;
+            else if (ch === "{") depth++;
+            else if (ch === "}" && --depth === 0) {
+              end = k;
+              break;
+            }
+          }
+          const chunk = end > 0 ? s.slice(i, end + 1) : s.slice(i);
+          let data;
+          try {
+            data = JSON.parse(chunk);
+          } catch (e) {
+            data = JSON.parse(chunk.replace(/\\([_*[\]()#+\-.!`~|>{}])/g, "$1"));
+          }
+          if (data && typeof data.contents === "string") return extractCrtmJson(data.contents);
+          if (!data || !data.stopTimes) throw new Error("respuesta inesperada");
+          return data;
+        }
+
+        async function tryCrtm(a, ms, outer) {
+          const ctrl = new AbortController();
+          const stop = () => ctrl.abort();
+          const timer = setTimeout(stop, ms);
+          if (outer) outer.addEventListener("abort", stop);
+          try {
+            const res = await fetch(a.url, { mode: "cors", cache: "no-store", signal: ctrl.signal });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return extractCrtmJson(await res.text());
+          } finally {
+            clearTimeout(timer);
+            if (outer) outer.removeEventListener("abort", stop);
+          }
+        }
+
+        let preferredCrtm = "";
+        async function fetchCrtm(num) {
+          const q = `codStop=${encodeURIComponent(crtmCode(num))}&type=1&orderBy=2&stopTimesByIti=3`;
+          const target = `https://www.crtm.es/widgets/api/GetStopsTimes.php?${q}`;
+          // Parámetro que cambia cada 20 s para que los intermediarios no devuelvan datos viejos.
+          const fresh = `${target}&_=${Math.floor(Date.now() / 20000)}`;
+          const enc = encodeURIComponent(fresh);
+          const myProxy = getProxyBase();
+          const attempts = [];
+          if (HOSTED) attempts.push({ name: "esta web", url: `/crtm/stoptimes?${q}` });
+          attempts.push({ name: "directo", url: target });
+          if (myProxy) attempts.push({ name: "tu proxy", url: proxiedUrl(myProxy, target) });
+          attempts.push(
+            { name: "codetabs", url: `https://api.codetabs.com/v1/proxy?quest=${enc}` },
+            { name: "allorigins", url: `https://api.allorigins.win/raw?url=${enc}` },
+            { name: "allorigins-json", url: `https://api.allorigins.win/get?url=${enc}` },
+            { name: "jina", url: `https://r.jina.ai/${fresh}` },
+          );
+          const errors = {};
+          const why = (e) => (e && e.name === "AbortError" ? "sin respuesta" : (e && e.message) || "error");
+
+          // Primero la vía que funcionó la última vez.
+          const pref = attempts.find((a) => a.name === preferredCrtm);
+          if (pref) {
+            try {
+              return await tryCrtm(pref, 8000);
+            } catch (e) {
+              errors[pref.name] = why(e);
+            }
+          }
+          // Si no, todas a la vez: gana la primera que responda bien y se cancelan las demás.
+          const outer = new AbortController();
+          const rest = attempts.filter((a) => !(a.name in errors));
+          try {
+            const data = await Promise.any(
+              rest.map((a) =>
+                tryCrtm(a, 10000, outer.signal).then(
+                  (d) => {
+                    preferredCrtm = a.name;
+                    return d;
+                  },
+                  (e) => {
+                    errors[a.name] = why(e);
+                    throw e;
+                  },
+                ),
+              ),
+            );
+            outer.abort();
+            return data;
+          } catch (e) {
+            throw new Error(
+              attempts
+                .filter((a) => a.name in errors)
+                .map((a) => a.name + ": " + errors[a.name])
+                .join(" | "),
+            );
+          }
+        }
+        // "ALCORCON (Av. ...)-GETAFE (Dr. ...)" -> "GETAFE (Dr. ...)": el recorrido es origen-destino.
+        function crtmDest(dest, stopName) {
+          const d = String(dest || "").trim();
+          if (!d || d === stopName) return d || stopName || "";
+          let m = d.match(/^.*?\)\s*-\s*(.+)$/);
+          if (m) return m[1];
+          m = d.match(/^[^-()]+-\s*(.+)$/);
+          if (m && m[1].includes("(")) return m[1];
+          return d;
+        }
+        function parseCrtm(data) {
+          const st = data.stopTimes || {};
+          let list = (st.times && st.times.Time) || [];
+          if (!Array.isArray(list)) list = [list];
+          const arrivals = list
+            .map((x) => {
+              const line = x.line || {};
+              const t = Date.parse(x.time);
+              if (!line.shortDescription || isNaN(t)) return null;
+              return {
+                linea: String(line.shortDescription).toUpperCase(),
+                hacia: crtmDest(x.destination, x.destinationStop && x.destinationStop.name),
+                tiempo: "",
+                min: null,
+                t,
+                more: false,
+                coords: null,
+                kind: String(line.codMode) === "9" ? "urb" : "inter",
+              };
+            })
+            .filter(Boolean);
+          return { stopName: (st.stop && st.stop.name) || "", address: "", arrivals, interurban: true };
+        }
+
+        function parse(html) {
+          const doc = new DOMParser().parseFromString(html, "text/html");
+          const h2 = Array.from(doc.querySelectorAll("h2")).map((h) => h.textContent.trim());
+          const m = (h2[0] || "").match(/Parada\s*:?\s*(\d+)\s*(.*)/i);
+          const stopName = m ? m[2].trim() : "";
+          const address = h2[1] && !/^Estimaciones/i.test(h2[1]) ? h2[1] : "";
+          const arrivals = Array.from(doc.querySelectorAll("table tr"))
+            .slice(1)
+            .map((tr) => {
+              const c = tr.querySelectorAll("td");
+              if (c.length < 3) return null;
+              const linea = c[0].textContent.trim().toUpperCase();
+              if (!linea) return null;
+              const tiempo = c[2].textContent.trim();
+              const tl = tiempo.toLowerCase();
+              let min = null;
+              let more = false;
+              if (tl.includes(">>") || /llegando|en parada/.test(tl)) min = 0;
+              else {
+                const n = tl.match(/\d+/);
+                if (n) {
+                  min = parseInt(n[0], 10);
+                  more = tl.startsWith(">");
+                }
+              }
+              const link = c[3] && c[3].querySelector("a");
+              return {
+                linea,
+                hacia: c[1].textContent.trim(),
+                tiempo,
+                min,
+                more,
+                coords: link ? latLng(link.getAttribute("href")) : null,
+              };
+            })
+            .filter(Boolean);
+          return { stopName, address, arrivals };
+        }
+
+        function groupArrivals(arrivals, wanted, fetchedAt) {
+          const groups = new Map();
+          for (const a of arrivals) {
+            if (wanted.length && !wanted.includes(a.linea)) continue;
+            const key = a.linea + "|" + a.hacia;
+            const t = a.t != null ? a.t : a.min == null ? null : fetchedAt + a.min * 60000;
+            if (t != null && t < Date.now() - 60000) continue;
+            if (!groups.has(key)) groups.set(key, { key, linea: a.linea, hacia: a.hacia, kind: a.kind || "emt", buses: [] });
+            groups.get(key).buses.push({ ...a, t });
+          }
+          const val = (b) => (b && b.t != null ? b.t : Infinity);
+          const list = [...groups.values()];
+          list.forEach((g) => g.buses.sort((x, y) => val(x) - val(y)));
+          list.sort((x, y) => val(x.buses[0]) - val(y.buses[0]));
+          return list;
+        }
+
+        /* ---------- Tiempo que falta, ánimo y carril ---------- */
+        let busClockFmt = null;
+        try {
+          busClockFmt = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+        } catch (e) {}
+        const fmtClock = (t) =>
+          busClockFmt ? busClockFmt.format(new Date(t)) : new Date(t).toTimeString().slice(0, 5);
+        const fmtWait = (t) => {
+          const m = minsLeft(t);
+          return m >= 60 ? fmtClock(t) : `${m} min`;
+        };
+        const minsLeft = (t) => Math.max(0, Math.round((t - Date.now()) / 60000));
+        function mood(m) {
+          if (m == null) return { cls: "u-none", txt: "" };
+          if (m <= 1) return { cls: "u-now", txt: "¡Ya llega! 🚨" };
+          if (m <= 4) return { cls: "u-run", txt: "¡Corre! 🏃" };
+          if (m <= 9) return { cls: "u-walk", txt: "Prepárate 🎒" };
+          if (m >= 60) return { cls: "u-none", txt: "Queda rato 🕰️" };
+          return { cls: "u-calm", txt: "Con calma ☕" };
+        }
+        // 0 min = pegado a la parada (izquierda); 30 min o más = al fondo (derecha).
+        const trackPct = (m) => 10 + (Math.min(m, TRACK_MAX_MIN) / TRACK_MAX_MIN) * 84;
+
+        /* ---------- Mapa (se carga solo si lo abres) ---------- */
+        let leafletP = null;
+        function loadLeaflet() {
+          if (window.L) return Promise.resolve(window.L);
+          if (!leafletP)
+            leafletP = new Promise((resolve, reject) => {
+              const css = document.createElement("link");
+              css.rel = "stylesheet";
+              css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";
+              document.head.appendChild(css);
+              const s = document.createElement("script");
+              s.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
+              s.onload = () => resolve(window.L);
+              s.onerror = () => {
+                leafletP = null;
+                reject(new Error("no se pudo cargar el mapa"));
+              };
+              document.head.appendChild(s);
+            });
+          return leafletP;
+        }
+        const addrCache = new Map();
+        async function reverseAddress(c) {
+          const k = c.lat.toFixed(4) + "," + c.lng.toFixed(4);
+          if (addrCache.has(k)) return addrCache.get(k);
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${c.lat}&lon=${c.lng}&zoom=18&addressdetails=1`,
+          );
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          const a = data.address || {};
+          const road = a.road || a.pedestrian || a.footway || a.residential || "";
+          const txt = road ? `${road}${a.house_number ? ", " + a.house_number : ""}` : data.display_name || "";
+          addrCache.set(k, txt);
+          return txt;
+        }
+        async function initMap(panel, buses, color) {
+          const canvas = panel.querySelector(".bus-map-canvas");
+          const addrEl = panel.querySelector(".bus-map-addr");
+          const pts = buses.filter((b) => b.coords);
+          if (!pts.length) {
+            addrEl.textContent = "La EMT no da la posición de este bus ahora mismo.";
+            return;
+          }
+          let L;
+          try {
+            L = await loadLeaflet();
+          } catch (e) {
+            addrEl.textContent = "No se ha podido cargar el mapa.";
+            return;
+          }
+          const map = L.map(canvas, { zoomControl: false, attributionControl: true });
+          L.tileLayer("https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png", {
+            maxZoom: 20,
+            subdomains: "abc",
+            attribution: "&copy; OpenStreetMap",
+          }).addTo(map);
+          pts.forEach((b, i) => {
+            const label = b.min == null ? "" : b.min === 0 ? "ya" : `${b.min}'`;
+            L.marker([b.coords.lat, b.coords.lng], {
+              icon: L.divIcon({
+                className: "",
+                html: `<div style="display:flex;align-items:center;gap:3px;font:800 12px/1 'Nunito Sans',sans-serif;color:#fff;background:${i === 0 ? color : "#8a91a3"};padding:4px 7px 4px 4px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.25);white-space:nowrap;"><span style="font-size:15px">🚌</span>${label}</div>`,
+                iconSize: null,
+              }),
+            }).addTo(map);
+          });
+          if (pts.length > 1) map.fitBounds(pts.map((b) => [b.coords.lat, b.coords.lng]), { padding: [36, 36], maxZoom: 16 });
+          else map.setView([pts[0].coords.lat, pts[0].coords.lng], 16);
+          setTimeout(() => map.invalidateSize(), 60);
+          try {
+            const a = await reverseAddress(pts[0].coords);
+            addrEl.textContent = a ? `🚌 El próximo va por ${a}` : "";
+          } catch (e) {
+            addrEl.textContent = "";
+          }
+        }
+
+        /* ---------- Tarjeta de una parada ---------- */
+        function buildCard(stopnum, lines, nickname) {
+          const split = splitEmoji(nickname);
+          const inter = isInterurban(String(stopnum || ""));
+          if (inter && !split.found) split.emoji = "🚍";
+          const [c1, c2] = inter ? ["#16a34a", "#0d9488"] : GRADS[gradCounter++ % GRADS.length];
+          const card = document.createElement("section");
+          card.className = "bus-card";
+          card.style.setProperty("--c1", c1);
+          card.style.setProperty("--c2", c2);
+          card.innerHTML = `
+    <header class="bus-head">
+      <div class="bus-emoji">${escapeHtml(split.emoji)}</div>
+      <div class="bus-title">
+        <div class="bus-name">${escapeHtml(split.name || (stopnum ? "Parada " + stopnum : "Nueva parada"))}</div>
+        <div class="bus-sub">🚏 ${escapeHtml(stopnum || "—")}<span class="bus-stopname"></span></div>
+      </div>
+      <button class="bus-hbtn bus-edit" type="button" aria-expanded="false" aria-label="Cambiar parada o líneas" title="Cambiar parada o líneas">✎</button>
+    </header>
+    <div class="bus-controls" hidden>
+      <div class="field">
+        <label>Nº de parada</label>
+        <input type="text" class="bus-num-input" value="${escapeHtml(stopnum)}" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label>Líneas</label>
+        <input type="text" class="bus-lines-input" value="${escapeHtml(lines)}" placeholder="todas">
+      </div>
+      <button class="bus-btn bus-refresh" type="button">Consultar</button>
+      <button class="bus-btn ghost bus-remove" type="button">Quitar</button>
+    </div>
+    <div class="bus-body"><div class="bus-msg"><span class="big">⏳</span>Cargando…</div></div>
+    <footer class="bus-foot">
+      <span class="bus-updated">🕒 —</span>
+      <button class="bus-reload" type="button">🔄 Actualizar</button>
+    </footer>
+  `;
+          const q = (s) => card.querySelector(s);
+          const numInput = q(".bus-num-input");
+          const linesInput = q(".bus-lines-input");
+          const refreshBtn = q(".bus-refresh");
+          const reloadBtn = q(".bus-reload");
+          const editBtn = q(".bus-edit");
+          const controls = q(".bus-controls");
+          const nameEl = q(".bus-name");
+          const emojiEl = q(".bus-emoji");
+          const subEl = q(".bus-sub");
+          const updatedEl = q(".bus-updated");
+          const body = q(".bus-body");
+
+          let loadedNum = stopnum;
+          let hasNick = Boolean(split.name);
+          let last = null; // { parsed, fetchedAt }
+          let loading = false;
+          let panelFor = ""; // parada cuyo panel oficial está a la vista
+          let fallbackFor = ""; // parada con el aviso de "no responde" a la vista
+          let fails = 0; // fallos seguidos sin datos
+          let retryTimer = 0;
+          let lastTry = 0;
+          const openMaps = new Set();
+
+          function setControls(open) {
+            controls.hidden = !open;
+            editBtn.setAttribute("aria-expanded", open ? "true" : "false");
+          }
+          if (!stopnum) setControls(true);
+          editBtn.addEventListener("click", () => setControls(controls.hidden));
+
+          const msg = (emoji, html, err) =>
+            (body.innerHTML = `<div class="bus-msg${err ? " error" : ""}"><span class="big">${emoji}</span>${html}</div>`);
+
+          function updatedText() {
+            if (!last) return "🕒 —";
+            const at = new Date(last.fetchedAt);
+            const hhmm = at.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+            return `🕒 ${hhmm} · ${formatRelative(Date.now() - last.fetchedAt)}`;
+          }
+
+          /* Panel oficial del Consorcio dentro de la tarjeta. Va en un iframe aislado (sandbox):
+             se ve en directo aunque la app no pueda leer los datos, y no puede sacarte de la app. */
+          function showPanel(num, reason) {
+            const code = crtmCode(num);
+            const why = body.querySelector(".bus-official-why small");
+            if (panelFor === code && body.querySelector(".bus-official")) {
+              if (why && reason) why.textContent = reason;
+              return;
+            }
+            panelFor = code;
+            fallbackFor = "";
+            body.innerHTML = `
+    <div class="bus-official">
+      <div class="bus-official-note">📡 <b>Panel oficial del Consorcio, en directo.</b> Es su página tal cual: si te sale su aviso de cookies, «Configurar personalización» y luego «Aceptar» deja solo las técnicas. La app no puede quitar ese aviso.</div>
+      <div class="bus-official-frame">
+        <iframe title="Panel oficial del Consorcio · parada ${escapeHtml(code.slice(2))}" src="${crtmPanelUrl(num)}"
+          sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
+      </div>
+      <div class="bus-official-actions">
+        <button class="bus-btn ghost small bus-official-reload" type="button">🔄 Recargar panel</button>
+        <a class="bus-btn ghost small" href="${crtmPanelUrl(num)}" target="_blank" rel="noopener">Abrir aparte ↗</a>
+      </div>
+      <details class="bus-official-why"><summary>¿Por qué no sale con el estilo de la app?</summary>
+        <small></small></details>
+    </div>`;
+            const w = body.querySelector(".bus-official-why small");
+            w.textContent =
+              "La app lo intenta directamente y a través de varios intermediarios gratuitos; " +
+              "si alguno responde, la tarjeta vuelve sola a su estilo. Último intento: " +
+              (reason || "—");
+            body.querySelector(".bus-official-reload").addEventListener("click", () => {
+              body.querySelector(".bus-official iframe").src = crtmPanelUrl(num, Date.now());
+            });
+            if (!hasNick) nameEl.textContent = "Parada " + code.slice(2);
+            subEl.innerHTML = `🚏 ${escapeHtml(loadedNum)} · Interurbano`;
+            updatedEl.textContent = "🕒 en directo en el panel";
+          }
+
+          /* Sin datos del Consorcio: aviso de la app con botones. El panel oficial (que trae su
+             propio aviso de cookies) solo se carga si lo pides. */
+          function showFallback(num, reason) {
+            const code = crtmCode(num);
+            const why = body.querySelector(".bus-official-why small");
+            const text =
+              "La app lo intenta directamente y a través de varios intermediarios gratuitos, " +
+              "y ninguno ha respondido. Último intento: " + (reason || "—");
+            if (fallbackFor === code && why) {
+              why.textContent = text;
+              return;
+            }
+            fallbackFor = code;
+            panelFor = "";
+            body.innerHTML = `
+    <div class="bus-official bus-fallback">
+      <div class="bus-msg"><span class="big">📡</span><b>El Consorcio no responde ahora mismo.</b><br>Lo sigo intentando cada minuto y los tiempos saldrán aquí solos.</div>
+      <div class="bus-official-actions">
+        <button class="bus-btn ghost small bus-show-panel" type="button">📺 Ver su panel aquí</button>
+        <a class="bus-btn ghost small" href="${crtmPanelUrl(num)}" target="_blank" rel="noopener">Abrir aparte ↗</a>
+      </div>
+      <details class="bus-official-why"><summary>¿Por qué?</summary><small></small></details>
+    </div>`;
+            body.querySelector(".bus-official-why small").textContent = text;
+            body.querySelector(".bus-show-panel").addEventListener("click", () => showPanel(num, reason));
+            if (!hasNick) nameEl.textContent = "Parada " + code.slice(2);
+            subEl.innerHTML = `🚏 ${escapeHtml(loadedNum)} · Interurbano`;
+            updatedEl.textContent = "🕒 —";
+          }
+
+          async function load({ silent = false, force = false } = {}) {
+            if (loading) return;
+            clearTimeout(retryTimer);
+            const num = numInput.value.trim();
+            if (!num) {
+              msg("✍️", "Escribe el número de la parada.", true);
+              setControls(true);
+              return;
+            }
+            if (num !== loadedNum) {
+              loadedNum = num;
+              hasNick = false;
+              emojiEl.textContent = isInterurban(num) ? "🚍" : "🚏";
+              nameEl.textContent = "Parada " + num;
+              last = null;
+              panelFor = "";
+              fallbackFor = "";
+              fails = 0;
+            }
+            const inter = isInterurban(num);
+            // Sin datos del Consorcio, las actualizaciones automáticas reintentan cada minuto.
+            if (silent && !force && inter && (panelFor || fallbackFor) && !last && Date.now() - lastTry < 60000) return;
+            lastTry = Date.now();
+            loading = true;
+            refreshBtn.disabled = true;
+            reloadBtn.disabled = true;
+            reloadBtn.textContent = "🔄 …";
+            if ((!silent || !last) && !panelFor && !fallbackFor && !(inter && fails))
+              msg("⏳", `Consultando la parada ${escapeHtml(num)}…`);
+            try {
+              const parsed = inter ? parseCrtm(await fetchCrtm(num)) : parse(await fetchStop(num));
+              panelFor = "";
+              fallbackFor = "";
+              fails = 0;
+              last = { parsed, fetchedAt: Date.now() };
+              render();
+            } catch (err) {
+              if (inter && last) {
+                // Si ya había tiempos, se quedan (con su hora) y se reintenta en la siguiente vuelta.
+                updatedEl.textContent = updatedText() + " · sin conexión";
+              } else if (inter) {
+                fails++;
+                if (fails === 1 && !panelFor) {
+                  // Los intermediarios a veces fallan una vez: se reintenta enseguida antes de avisar.
+                  msg("⏳", `El Consorcio tarda en responder… lo vuelvo a intentar.`);
+                  retryTimer = setTimeout(() => load({ silent: true, force: true }), 4000);
+                } else if (panelFor) showPanel(num, err.message);
+                else showFallback(num, err.message);
+              } else if (!silent || !last)
+                msg("😕", `No se ha podido consultar la parada.<br><small>(${escapeHtml(err.message)})</small>`, true);
+            } finally {
+              loading = false;
+              refreshBtn.disabled = false;
+              reloadBtn.disabled = false;
+              reloadBtn.textContent = "🔄 Actualizar";
+            }
+          }
+
+          function render() {
+            if (!last) return;
+            const { parsed, fetchedAt } = last;
+            const niceStop = niceName(parsed.stopName);
+            if (!hasNick && niceStop) nameEl.textContent = niceStop;
+            const sameAsNick = niceStop && niceStop.toLowerCase() === nameEl.textContent.trim().toLowerCase();
+            const extra = hasNick && niceStop && !sameAsNick ? niceStop : parsed.address;
+            subEl.innerHTML = `🚏 ${escapeHtml(loadedNum)}${parsed.interurban ? " · Interurbano" : ""}${
+              extra ? ` · ${escapeHtml(extra)}` : ""
+            }`;
+            updatedEl.textContent = updatedText();
+
+            const wanted = parseLines(linesInput.value);
+            const groups = groupArrivals(parsed.arrivals, wanted, fetchedAt);
+            if (!groups.length) {
+              msg(
+                "😴",
+                wanted.length
+                  ? "Ahora mismo no hay buses de esas líneas."
+                  : "Ahora mismo no hay estimaciones para esta parada.",
+              );
+              return;
+            }
+            body.innerHTML = "";
+            groups.forEach((g) => body.appendChild(buildGroup(g, openMaps)));
+          }
+
+          function tick() {
+            if (!last) return;
+            updatedEl.textContent = updatedText();
+            body.querySelectorAll(".bus-arr").forEach((el) => el._update && el._update());
+          }
+
+          refreshBtn.addEventListener("click", () => load());
+          reloadBtn.addEventListener("click", () => load({ silent: true, force: true }));
+          numInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") load();
+          });
+          linesInput.addEventListener("keydown", (e) => {
+            if (e.key !== "Enter") return;
+            if (last && numInput.value.trim() === loadedNum) render();
+            else load();
+          });
+          linesInput.addEventListener("change", () => {
+            if (last && numInput.value.trim() === loadedNum) render();
+          });
+          q(".bus-remove").addEventListener("click", () => card.remove());
+
+          card.load = load;
+          card.tick = tick;
+          return card;
+        }
+
+        function buildGroup(g, openMaps) {
+          const el = document.createElement("div");
+          el.className = "bus-arr";
+          const color = lineColor(g.linea, g.kind);
+          const first = g.buses[0];
+          const second = g.buses[1];
+          const hasCoords = g.buses.some((b) => b.coords);
+          el.style.setProperty("--lc", color);
+          el.innerHTML = `
+    <div class="bus-arr-top">
+      <div class="bus-line" style="background:${color};" aria-label="Línea ${escapeHtml(g.linea)}">${
+        isNight(g.linea) ? '<small aria-hidden="true">🦉</small>' : ""
+      }${escapeHtml(g.linea)}</div>
+      <div class="bus-dest">
+        <div class="bus-dest-lbl">Hacia</div>
+        <div class="bus-dest-name">${escapeHtml(niceName(g.hacia))}</div>
+      </div>
+      <div class="bus-eta"><div class="bus-eta-num"></div><div class="bus-eta-mood"></div></div>
+    </div>
+    <div class="bus-track" aria-hidden="true">
+      <div class="bus-track-fill"></div>
+      <span class="bus-flag">🚏</span>
+      ${second && second.t != null ? '<span class="bus-veh next">🚌</span>' : ""}
+      ${first.t != null ? '<span class="bus-veh first">🚌</span>' : ""}
+    </div>
+    <div class="bus-scale" aria-hidden="true"><span>tu parada</span><span>${TRACK_MAX_MIN}+ min</span></div>
+    <div class="bus-row2">
+      <div class="bus-next"></div>
+      ${hasCoords ? '<button class="bus-mapbtn" type="button" aria-expanded="false">📍 ¿Por dónde va?</button>' : ""}
+    </div>
+    ${hasCoords ? '<div class="bus-map" hidden><div class="bus-map-canvas"></div><div class="bus-map-addr">Buscando…</div></div>' : ""}
+  `;
+          const etaEl = el.querySelector(".bus-eta");
+          const numEl = el.querySelector(".bus-eta-num");
+          const moodEl = el.querySelector(".bus-eta-mood");
+          const nextEl = el.querySelector(".bus-next");
+          const vFirst = el.querySelector(".bus-veh.first");
+          const vNext = el.querySelector(".bus-veh.next");
+          const fill = el.querySelector(".bus-track-fill");
+
+          el._update = () => {
+            if (first.t == null) {
+              numEl.className = "bus-eta-num txt";
+              numEl.textContent = first.tiempo || "—";
+              etaEl.className = "bus-eta u-none";
+              moodEl.textContent = "";
+            } else {
+              const m = minsLeft(first.t);
+              const md = mood(m);
+              etaEl.className = "bus-eta " + md.cls;
+              numEl.className = "bus-eta-num" + (m >= 60 ? " clock" : "");
+              numEl.innerHTML =
+                m === 0
+                  ? "Ahora"
+                  : m >= 60
+                    ? `<small class="pre">a las</small>${fmtClock(first.t)}`
+                    : `${first.more ? "+" : ""}${m}<small>min</small>`;
+              moodEl.textContent = md.txt;
+              const p = trackPct(m);
+              if (vFirst) vFirst.style.left = p + "%";
+              if (fill) fill.style.width = `calc(${p}% - 22px)`;
+            }
+            if (second && second.t != null) {
+              const m2 = minsLeft(second.t);
+              if (vNext) vNext.style.left = trackPct(m2) + "%";
+              const rest = g.buses
+                .slice(1)
+                .filter((b) => b.t != null)
+                .map((b) => `<span class="bus-chip">${fmtWait(b.t)}</span>`)
+                .join("");
+              nextEl.innerHTML = `Después:${rest}`;
+            } else {
+              nextEl.textContent = "No hay más buses estimados";
+            }
+          };
+          el._update();
+
+          if (hasCoords) {
+            const btn = el.querySelector(".bus-mapbtn");
+            const panel = el.querySelector(".bus-map");
+            let ready = false;
+            const open = (v) => {
+              panel.hidden = !v;
+              btn.setAttribute("aria-expanded", v ? "true" : "false");
+              btn.textContent = v ? "✖ Ocultar mapa" : "📍 ¿Por dónde va?";
+              if (v) openMaps.add(g.key);
+              else openMaps.delete(g.key);
+              if (v && !ready) {
+                ready = true;
+                initMap(panel, g.buses, color);
+              }
+            };
+            btn.addEventListener("click", () => open(panel.hidden));
+            if (openMaps.has(g.key)) setTimeout(() => open(true), 0);
+          }
+          return el;
+        }
+
+        /* ---------- Selección de paradas ---------- */
+        const CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+        function buildPicker() {
+          listEl.innerHTML = "";
+          DEFAULT_STOPS.forEach((s, i) => {
+            const { emoji, name } = splitEmoji(s.nickname);
+            const kind = isInterurban(s.stopnum) ? "inter" : "emt";
+            const [c1, c2] = GRADS[i % GRADS.length];
+            const row = document.createElement("label");
+            row.className = "bus-prow";
+            row.innerHTML = `
+      <input type="checkbox" data-idx="${i}" checked>
+      <div class="bus-prow-emoji" style="--c1:${c1};--c2:${c2};">${escapeHtml(emoji)}</div>
+      <div class="bus-prow-label">
+        <div class="bus-prow-name">${escapeHtml(name || "Parada " + s.stopnum)}</div>
+        <div class="bus-prow-meta">
+          <span class="bus-prow-num">🚏 ${escapeHtml(s.stopnum)}</span>${parseLines(s.lines)
+            .map((l) => `<span class="bus-lchip" style="background:${lineColor(l, kind)};">${isNight(l) ? "🦉 " : ""}${escapeHtml(l)}</span>`)
+            .join("")}
+        </div>
+      </div>
+      <div class="bus-check">${CHECK}</div>
+    `;
+            listEl.appendChild(row);
+          });
+        }
+        buildPicker();
+
+        function addCard(num, lines, nick) {
+          const c = buildCard(num, lines, nick);
+          cardsEl.appendChild(c);
+          cards.push(c);
+          c.load();
+        }
+
+        function showPicker() {
+          cards.length = 0;
+          cardsEl.innerHTML = "";
+          gradCounter = 0;
+          mainEl.hidden = true;
+          customStop.value = "";
+          customLines.value = "";
+          pickerEl.hidden = false;
+          editSelectionBtn.hidden = true;
+        }
+
+        function start() {
+          const checked = Array.from(listEl.querySelectorAll('input[type="checkbox"]:checked')).map(
+            (cb) => DEFAULT_STOPS[Number(cb.dataset.idx)],
+          );
+          const extra = customStop.value.trim();
+          if (!checked.length && !extra) {
+            listEl.querySelector("input")?.focus();
+            return;
+          }
+          checked.forEach((s) => addCard(s.stopnum, s.lines, s.nickname));
+          if (extra) addCard(extra, customLines.value.trim(), "");
+          pickerEl.hidden = true;
+          mainEl.hidden = false;
+          editSelectionBtn.hidden = false;
+        }
+
+        startBtn.addEventListener("click", start);
+        [customStop, customLines].forEach((i) =>
+          i.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") start();
+          }),
+        );
+        addBtn.addEventListener("click", () => addCard("", "", ""));
+
+        const live = () => cards.filter((c) => c.isConnected);
+        return {
+          showPicker,
+          pickerVisible: () => !pickerEl.hidden,
+          refreshAll: () => live().forEach((c) => c.load({ silent: true })),
+          tickAll: () => live().forEach((c) => c.tick()),
+          REFRESH_MS,
+        };
+      })();
+
+      /* =====================================================================
+         Pestañas: 🚆 Cercanías / 🚌 Bus
+         ===================================================================== */
+      const TAB_KEY = "misviajes.tab";
+      const tabTrenEl = document.getElementById("tabTren");
+      const tabBusEl = document.getElementById("tabBus");
+      const tabBtns = Array.from(document.querySelectorAll(".tab"));
+      const appTitleEl = document.getElementById("appTitle");
+      const appSubEl = document.getElementById("appSubtitle");
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      let activeTab = "tren";
+
+      function setTab(tab, { refresh = true } = {}) {
+        activeTab = tab === "bus" ? "bus" : "tren";
+        const bus = activeTab === "bus";
+        document.body.classList.toggle("tab-bus", bus);
+        tabTrenEl.hidden = bus;
+        tabBusEl.hidden = !bus;
+        tabBtns.forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === activeTab ? "true" : "false"));
+        appTitleEl.textContent = bus ? "Mis buses" : "Mis trenes";
+        appSubEl.textContent = bus ? "EMT Madrid · llegadas en directo" : "Cercanías Madrid · salidas en directo";
+        editSelectionBtn.hidden = bus ? Bus.pickerVisible() : !pickerEl.hidden;
+        editSelectionBtn.title = bus ? "Elegir paradas" : "Elegir estaciones";
+        editSelectionBtn.setAttribute("aria-label", editSelectionBtn.title);
+        if (themeMeta) themeMeta.setAttribute("content", bus ? "#fff1e8" : "#0a1428");
+        try {
+          localStorage.setItem(TAB_KEY, activeTab);
+        } catch (e) {}
+        if (!refresh) return;
+        if (bus) Bus.refreshAll();
+        else {
+          liveCards.forEach((c) => c.isConnected && c.load({ silent: true }));
+          requestAnimationFrame(() => document.querySelectorAll(".dep-ticker").forEach(setupTicker));
+        }
+      }
+      tabBtns.forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+
+      setInterval(() => {
+        if (activeTab === "bus") Bus.tickAll();
+      }, 15000);
+      setInterval(() => {
+        if (activeTab === "bus" && document.visibilityState === "visible") Bus.refreshAll();
+      }, Bus.REFRESH_MS);
+      document.addEventListener("visibilitychange", () => {
+        if (activeTab === "bus" && document.visibilityState === "visible") Bus.refreshAll();
+      });
+
+      let savedTab = "tren";
+      try {
+        savedTab = localStorage.getItem(TAB_KEY) || "tren";
+      } catch (e) {}
+      setTab(savedTab, { refresh: false });
+
+      updateClocks();
+    </script>
+  </body>
+</html>
