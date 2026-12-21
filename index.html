@@ -53,6 +53,19 @@
         color: var(--mint); display: flex; align-items: center; justify-content: center;
       }
       .icon-btn svg { width: 19px; height: 19px; }
+      .top > div:first-child { min-width: 0; }
+      .top-right { display: flex; align-items: center; gap: 8px; flex: none; }
+      /* Perfil: Miguel / Raúl */
+      .profile-switch {
+        display: flex; padding: 3px; gap: 2px; border-radius: 999px;
+        border: 1px solid rgba(99, 226, 183, 0.4); background: rgba(99, 226, 183, 0.08);
+      }
+      .profile-switch button {
+        min-height: 34px; padding: 0 11px; border-radius: 999px; background: transparent;
+        color: var(--dim); font-size: 13.5px; font-weight: 800; transition: background-color 0.15s ease, color 0.15s ease;
+      }
+      .profile-switch button[aria-checked="true"] { background: var(--mint); color: #0a1428; }
+      .profile-switch button:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
 
       /* ---------- Panel ---------- */
       .boards { display: flex; flex-direction: column; gap: 16px; }
@@ -258,6 +271,10 @@
         color: #1d2433;
       }
       body.tab-bus .top .subtitle { color: #6b7385; }
+      body.tab-bus .profile-switch { background: #fff; border-color: #f6cfd0; box-shadow: 0 2px 8px rgba(30, 40, 80, 0.08); }
+      body.tab-bus .profile-switch button { color: #7a8294; }
+      body.tab-bus .profile-switch button[aria-checked="true"] { background: linear-gradient(135deg, #ff5a5f, #ff8a3d); color: #fff; }
+      body.tab-bus .profile-switch button:focus-visible { outline-color: #ff5a5f; }
       body.tab-bus .icon-btn { background: #fff; color: #e5383b; border-color: #f6cfd0; box-shadow: 0 2px 8px rgba(30, 40, 80, 0.08); }
       body.tab-bus .tabs { background: rgba(255, 255, 255, 0.8); border-color: #ece6f2; box-shadow: 0 4px 16px rgba(30, 40, 80, 0.07); }
       body.tab-bus .tab { color: #7a8294; }
@@ -424,11 +441,17 @@
       <div class="top">
         <div>
           <h1 id="appTitle">Mis trenes</h1>
-          <div class="subtitle" id="appSubtitle">Cercanías Madrid · salidas en directo</div>
+          <div class="subtitle" id="appSubtitle">Cercanías · salidas en directo</div>
+        </div>
+        <div class="top-right">
+        <div class="profile-switch" role="radiogroup" aria-label="Perfil">
+          <button type="button" role="radio" data-profile="miguel" aria-checked="true">Miguel</button>
+          <button type="button" role="radio" data-profile="raul" aria-checked="false">Raúl</button>
         </div>
         <button class="icon-btn" id="editSelection" type="button" title="Elegir estaciones" aria-label="Elegir estaciones" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
         </button>
+        </div>
       </div>
 
       <nav class="tabs" role="tablist" aria-label="Tipo de transporte">
@@ -656,14 +679,51 @@
         return i < j ? seq.slice(i + 1, j + 1) : seq.slice(j, i).reverse();
       }
 
+      /* ---------- Perfiles: estaciones y paradas por defecto de cada uno ----------
+         El perfil elegido se guarda en el navegador (por defecto, Miguel). */
+      const PROFILE_KEY = "misviajes.perfil";
+      const PROFILES = {
+        miguel: {
+          name: "Miguel",
+          stations: [
+            { code: "60100", lines: "C3, C4", nickname: "Villaverde Bajo" },
+            { code: "18101", lines: "C3, C4", nickname: "Sol" },
+            { code: "18000", lines: "C3, C4, C5", nickname: "Atocha" },
+            { code: "35609", lines: "C5", nickname: "Embajadores" },
+            { code: "17000", lines: "C3, C4", nickname: "Chamartín" },
+          ],
+          stops: [
+            { stopnum: "5073", lines: "85, 123, N12", nickname: "🏡 Casa - Metales" },
+            { stopnum: "3255", lines: "85, 123, N12", nickname: "🏡 Berrocal-Limonita" },
+            { stopnum: "4980", lines: "85, 123, N12", nickname: "🚅 Villaverde Bajo" },
+            { stopnum: "1440", lines: "85, 123", nickname: "🚅 Villaverde Bajo - Cruce - LIDL" },
+            { stopnum: "1167", lines: "85, N12", nickname: "🏛️ Reina Sofía" },
+          ],
+          busSub: "EMT Madrid · llegadas en directo",
+        },
+        raul: {
+          name: "Raúl",
+          stations: [
+            { code: "35011", lines: "C5", nickname: "Parque Polvoranca" },
+            { code: "18000", lines: "C5", nickname: "Atocha" },
+            { code: "18101", lines: "C3, C4", nickname: "Sol" },
+          ],
+          stops: [
+            { stopnum: "07937", lines: "", nickname: "🚍 Lugo-Centro de Mayores" },
+            { stopnum: "15597", lines: "", nickname: "🚉 Parque Polvoranca" },
+          ],
+          busSub: "Interurbanos · llegadas en directo",
+        },
+      };
+      let profileId = "miguel";
+      try {
+        const saved = localStorage.getItem(PROFILE_KEY);
+        if (PROFILES[saved]) profileId = saved;
+      } catch (e) {}
+      const profile = () => PROFILES[profileId];
+
       /* ---------- Estaciones ---------- */
-      const DEFAULT_STATIONS = [
-        { code: "60100", lines: "C3, C4", nickname: "Villaverde Bajo" },
-        { code: "18101", lines: "C3, C4", nickname: "Sol" },
-        { code: "18000", lines: "C3, C4, C5", nickname: "Atocha" },
-        { code: "35609", lines: "C5", nickname: "Embajadores" },
-        { code: "17000", lines: "C3, C4", nickname: "Chamartín" },
-      ];
+      let DEFAULT_STATIONS = profile().stations;
 
       /* Todas las estaciones del núcleo de Cercanías Madrid.
          [código Renfe, nombre, líneas que paran (según el Consorcio), otros nombres para buscar] */
@@ -1465,7 +1525,7 @@
             String(v).padStart(2, "0"),
           );
         }
-        const html = `${h}:${m}<small>.${s}</small>`;
+        const html = `${h}:${m}<small>:${s}</small>`;
         document.querySelectorAll(".bp-clock").forEach((el) => {
           if (el.innerHTML !== html) el.innerHTML = html;
         });
@@ -2010,13 +2070,7 @@
          🚌 AUTOBÚS (EMT Madrid) — va aparte para no tocar nada del Cercanías
          ===================================================================== */
       const Bus = (() => {
-        const DEFAULT_STOPS = [
-          { stopnum: "5073", lines: "85, 123, N12", nickname: "🏡 Casa - Metales" },
-          { stopnum: "3255", lines: "85, 123, N12", nickname: "🏡 Berrocal-Limonita" },
-          { stopnum: "4980", lines: "85, 123, N12", nickname: "🚅 Villaverde Bajo" },
-          { stopnum: "1440", lines: "85, 123", nickname: "🚅 Villaverde Bajo - Cruce - LIDL" },
-          { stopnum: "1167", lines: "85, N12", nickname: "🏛️ Reina Sofía" },
-        ];
+        let DEFAULT_STOPS = profile().stops;
         const PALETTE = ["#E5383B", "#2F6FEB", "#12A26B", "#F08A12", "#8B4CF0", "#E4488B", "#0A9EB3", "#4F5DF0"];
         const GRADS = [
           ["#ff5a5f", "#ff8a3d"],
@@ -2876,6 +2930,12 @@
         return {
           showPicker,
           pickerVisible: () => !pickerEl.hidden,
+          // Cambio de perfil: sus paradas y vuelta a la pantalla de elegir.
+          setStops(stops) {
+            DEFAULT_STOPS = stops;
+            buildPicker();
+            showPicker();
+          },
           refreshAll: () => live().forEach((c) => c.load({ silent: true })),
           tickAll: () => live().forEach((c) => c.tick()),
           REFRESH_MS,
@@ -2902,7 +2962,7 @@
         tabBusEl.hidden = !bus;
         tabBtns.forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === activeTab ? "true" : "false"));
         appTitleEl.textContent = bus ? "Mis buses" : "Mis trenes";
-        appSubEl.textContent = bus ? "EMT Madrid · llegadas en directo" : "Cercanías Madrid · salidas en directo";
+        appSubEl.textContent = bus ? profile().busSub : "Cercanías · salidas en directo";
         editSelectionBtn.hidden = bus ? Bus.pickerVisible() : !pickerEl.hidden;
         editSelectionBtn.title = bus ? "Elegir paradas" : "Elegir estaciones";
         editSelectionBtn.setAttribute("aria-label", editSelectionBtn.title);
@@ -2928,6 +2988,41 @@
       document.addEventListener("visibilitychange", () => {
         if (activeTab === "bus" && document.visibilityState === "visible") Bus.refreshAll();
       });
+
+      /* ---------- Perfil (arriba a la derecha) ---------- */
+      const profileBtns = Array.from(document.querySelectorAll(".profile-switch [data-profile]"));
+      function markProfile() {
+        profileBtns.forEach((b) => {
+          const on = b.dataset.profile === profileId;
+          b.setAttribute("aria-checked", on ? "true" : "false");
+          b.tabIndex = on ? 0 : -1;
+        });
+      }
+      function setProfile(id) {
+        if (!PROFILES[id] || id === profileId) return;
+        profileId = id;
+        try {
+          localStorage.setItem(PROFILE_KEY, id);
+        } catch (e) {}
+        markProfile();
+        // Cada pestaña vuelve a su pantalla de elegir, con las estaciones y paradas de ese perfil.
+        DEFAULT_STATIONS = profile().stations;
+        buildPickerList();
+        showPicker();
+        Bus.setStops(profile().stops);
+        setTab(activeTab, { refresh: false });
+      }
+      profileBtns.forEach((b) => {
+        b.addEventListener("click", () => setProfile(b.dataset.profile));
+        b.addEventListener("keydown", (e) => {
+          if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+          e.preventDefault();
+          const other = profileBtns.find((x) => x !== b);
+          setProfile(other.dataset.profile);
+          other.focus();
+        });
+      });
+      markProfile();
 
       let savedTab = "tren";
       try {
