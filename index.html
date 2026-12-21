@@ -55,13 +55,13 @@
       .icon-btn svg { width: 19px; height: 19px; }
       .top > div:first-child { min-width: 0; }
       .top-right { display: flex; align-items: center; gap: 8px; flex: none; }
-      /* Perfil: Miguel / Raúl */
+      /* Perfil: MyJ / R */
       .profile-switch {
         display: flex; padding: 3px; gap: 2px; border-radius: 999px;
         border: 1px solid rgba(99, 226, 183, 0.4); background: rgba(99, 226, 183, 0.08);
       }
       .profile-switch button {
-        min-height: 34px; padding: 0 11px; border-radius: 999px; background: transparent;
+        min-width: 40px; min-height: 34px; padding: 0 11px; border-radius: 999px; background: transparent;
         color: var(--dim); font-size: 13.5px; font-weight: 800; transition: background-color 0.15s ease, color 0.15s ease;
       }
       .profile-switch button[aria-checked="true"] { background: var(--mint); color: #0a1428; }
@@ -445,8 +445,8 @@
         </div>
         <div class="top-right">
         <div class="profile-switch" role="radiogroup" aria-label="Perfil">
-          <button type="button" role="radio" data-profile="miguel" aria-checked="true">Miguel</button>
-          <button type="button" role="radio" data-profile="raul" aria-checked="false">Raúl</button>
+          <button type="button" role="radio" data-profile="miguel" aria-checked="true" title="Perfil MyJ" aria-label="Perfil MyJ">MyJ</button>
+          <button type="button" role="radio" data-profile="raul" aria-checked="false" title="Perfil R" aria-label="Perfil R">R</button>
         </div>
         <button class="icon-btn" id="editSelection" type="button" title="Elegir estaciones" aria-label="Elegir estaciones" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
@@ -680,11 +680,12 @@
       }
 
       /* ---------- Perfiles: estaciones y paradas por defecto de cada uno ----------
-         El perfil elegido se guarda en el navegador (por defecto, Miguel). */
+         El perfil elegido se guarda en el navegador (por defecto, MyJ).
+         Los nombres internos (miguel / raul) no cambian para no perder lo ya guardado. */
       const PROFILE_KEY = "misviajes.perfil";
       const PROFILES = {
         miguel: {
-          name: "Miguel",
+          name: "MyJ",
           stations: [
             { code: "60100", lines: "C3, C4", nickname: "Villaverde Bajo" },
             { code: "18101", lines: "C3, C4", nickname: "Sol" },
@@ -702,7 +703,7 @@
           busSub: "EMT Madrid · llegadas en directo",
         },
         raul: {
-          name: "Raúl",
+          name: "R",
           stations: [
             { code: "35011", lines: "C5", nickname: "Parque Polvoranca" },
             { code: "18000", lines: "C5", nickname: "Atocha" },
